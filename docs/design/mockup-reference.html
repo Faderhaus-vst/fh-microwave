@@ -1,0 +1,827 @@
+<title>Microwave Distortion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Barlow+Condensed:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+  :root{
+    --ground:#141210; --ground-2:#1c1916; --ink:#eae3d5; --ink-dim:#a39b8b; --hair:#312c26;
+    --almond:#e6d9be; --almond-hi:#f6eedb; --almond-lo:#bfb08f; --almond-edge:#8f8267;
+    --choc:#241b16; --choc-hi:#3d2f27; --choc-lo:#140e0b;
+    --chrome-hi:#f4f2ec; --chrome:#cfcbc1; --chrome-mid:#8e897f; --chrome-lo:#4d4942;
+    --wood:#7a4a2a; --wood-hi:#a06a3f; --wood-lo:#54301a;
+    --silk:#e9dcc0; --silk-dim:rgba(233,220,192,.55);
+    --vfd:#7cf29a; --amber:#ffb35c; --amber-hot:#ffe0b3; --red:#e0452f;
+    --f-disp:"Archivo","Helvetica Neue",Arial,sans-serif;
+    --f-silk:"Barlow Condensed","Arial Narrow",sans-serif;
+    --f-vfd:"Share Tech Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  body{background:radial-gradient(120% 90% at 50% -10%,#27221e 0%,rgba(39,34,30,0) 60%),var(--ground);
+    color:var(--ink);font-family:var(--f-disp);min-height:100vh;padding:clamp(20px,4vw,56px) clamp(16px,4vw,40px) 64px}
+  .wrap{max-width:1120px;margin:0 auto}
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px;margin-bottom:clamp(24px,4vw,44px)}
+  .eyebrow{font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.22em;font-size:12px;color:var(--ink-dim)}
+  h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.02em;margin:6px 0 0;text-wrap:balance}
+  .sub{color:var(--ink-dim);font-size:14.5px;line-height:1.6;max-width:58ch;margin:10px 0 0}
+  .top .right{margin-left:auto;display:flex;gap:8px}
+  .btn{font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.12em;font-size:12.5px;background:#231e1a;color:var(--ink);
+    border:1px solid var(--hair);border-radius:999px;padding:8px 15px;cursor:pointer;transition:background .15s,border-color .15s}
+  .btn:hover{background:#2d2621;border-color:#453d34}
+  .btn[aria-pressed="true"]{background:var(--amber);color:#241a0c;border-color:var(--amber)}
+  .btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  /* ═══ stage ═══ */
+  .stage{position:relative;display:flex;justify-content:center;padding:8px 0 4px}
+  .scaler{transform-origin:top center}
+
+  /* One key light, top-left. Raised: light edge top-left, shadow bottom-right. Recessed: inverse. */
+  .device{position:relative;width:860px;height:480px;border-radius:12px;overflow:hidden;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.55 0 0 0 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(120% 140% at 18% 0%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),
+      linear-gradient(160deg,var(--almond-hi) 0%,var(--almond) 30%,var(--almond-lo) 100%);
+    background-blend-mode:soft-light,normal,normal;
+    box-shadow:inset 1px 1px 0 #fffaf0,inset -1px -1px 0 #9a8d73,inset 0 0 0 1px var(--almond-edge),
+      0 34px 70px -22px rgba(0,0,0,.9),6px 12px 26px -8px rgba(0,0,0,.6);
+    display:grid;grid-template-rows:14px 1fr}
+  .device::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:12px;
+    box-shadow:inset 0 -18px 30px -20px rgba(70,55,30,.45),inset 0 10px 20px -16px rgba(255,255,255,.7)}
+  .brow{position:relative;
+    background:linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,0) 45%,rgba(0,0,0,.3)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='60'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.55' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.1 0.9 0 0 0 0'/%3E%3C/filter%3E%3Crect width='600' height='60' filter='url(%23w)'/%3E%3C/svg%3E"),
+      linear-gradient(90deg,var(--wood-hi),var(--wood) 30%,var(--wood-hi) 55%,var(--wood-lo) 80%,var(--wood));
+    background-blend-mode:normal,multiply,normal;background-size:auto,600px 60px,auto;
+    box-shadow:inset 0 -1px 0 rgba(0,0,0,.5)}
+  .brow::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='60'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.5 0 0 0 0'/%3E%3C/filter%3E%3Crect width='300' height='60' filter='url(%23b)'/%3E%3C/svg%3E"),linear-gradient(90deg,var(--chrome-mid),var(--chrome-hi) 30%,var(--chrome) 60%,var(--chrome-mid));background-blend-mode:overlay,normal}
+
+  .body{display:grid;grid-template-columns:1fr 212px;gap:15px;padding:0 20px 0 0}
+
+  /* ═══ door: glossy black frame, window set well inside ═══ */
+  .door{position:relative;border-radius:5px;margin:7px 0 7px 7px;padding:40px 78px 42px 40px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.55 0 0 0 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(158deg,#3a322c 0%,#1f1915 28%,#100c0a 100%);
+    background-blend-mode:soft-light,normal;
+    box-shadow:inset 1px 1px 0 rgba(255,255,255,.18),inset -1px -1px 0 rgba(0,0,0,.75),inset 0 0 0 1px #0a0706,7px 5px 16px -3px rgba(0,0,0,.72)}
+  .door::before{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;
+    background:linear-gradient(110deg,rgba(255,255,255,.13) 0 14%,rgba(255,255,255,.02) 26%,rgba(255,255,255,0) 44%,rgba(255,255,255,0) 72%,rgba(255,255,255,.05) 100%),
+      radial-gradient(60% 40% at 30% 0%,rgba(255,255,255,.08),rgba(255,255,255,0) 70%)}
+  /* Öffnungsfuge: die Tür schlägt rechts auf, dort läuft ein dunkler Spalt mit Lichtkante dahinter. */
+  .door::after{content:"";position:absolute;top:3px;bottom:3px;right:-7px;width:7px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(0,0,0,.9) 0 45%,rgba(0,0,0,.35) 72%,rgba(255,251,242,.7) 100%)}
+  /* Scharnierseite: schmaler Schattenfalz links, damit die Tür eine Drehachse bekommt. */
+  .hinge{position:absolute;left:-7px;top:3px;bottom:3px;width:7px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(255,251,242,.55) 0 22%,rgba(0,0,0,.55) 60%,rgba(0,0,0,.8) 100%)}
+  .glass{position:relative;height:100%;border-radius:4px;overflow:hidden;background:#070605;
+    box-shadow:inset 3px 4px 10px rgba(0,0,0,.95),inset 0 0 0 1px #3a332c,inset -1px -1px 0 rgba(255,255,255,.05)}
+  /* Sichtfeld: sitzt in einer schwarzen Blende, dahinter erst der Garraum. */
+  .port{position:absolute;inset:52px;border-radius:2px;overflow:hidden;background:radial-gradient(110% 120% at 50% 40%,#1a1613,#0b0908 70%);
+    box-shadow:inset 0 0 0 1px #241f1a, inset 0 0 18px rgba(0,0,0,.9)}
+  canvas#cavity{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* Lochblech: versetztes Punktraster, schirmt den Garraum sichtbar ab. */
+  /* Lochblech: geschlossene dunkle Fläche mit kleinen Löchern — nicht umgekehrt.
+     Offene Fläche ca. 17 %, Sichtfeld mit gleichmäßigem Rand ringsum, der Garraum kommt also nur gedämpft durch. */
+  .mesh{position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0 .6px, rgba(5,4,4,.93) .95px);
+    background-size:2.6px 2.6px}
+  .reflect{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(108deg,rgba(255,255,255,.12) 0 10%,rgba(255,255,255,.03) 22%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 74%,rgba(255,255,255,.04) 92%),
+      radial-gradient(120% 90% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.45) 100%),
+      linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,0) 12%)}
+  .brand{position:absolute;left:40px;bottom:9px;display:flex;align-items:baseline;gap:10px}
+  .brand b{font-family:var(--f-disp);font-weight:800;font-size:12.5px;letter-spacing:.06em;color:#bfb39a}
+  .brand span{font-family:var(--f-silk);font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;color:#7d715c}
+
+  /* Griff: sitzt AUF der Tür, an der Aufschlagseite, auf zwei sichtbaren Konsolen. */
+  .handle{position:absolute;right:17px;top:34px;bottom:34px;width:20px;border-radius:10px;z-index:3;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='300'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9 0.01' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.5 0 0 0 0'/%3E%3C/filter%3E%3Crect width='60' height='300' filter='url(%23b)'/%3E%3C/svg%3E"),linear-gradient(90deg,var(--chrome-hi) 0%,var(--chrome) 26%,var(--chrome-mid) 64%,var(--chrome-lo) 100%);
+    background-blend-mode:overlay,normal;
+    box-shadow:inset 1px 0 0 #fff,inset -1px 0 1px rgba(0,0,0,.55),4px 7px 12px rgba(0,0,0,.6)}
+  /* Konsolen: breiter als der Griff und dahinter — sie machen ihn zu einem montierten Teil. */
+  .handle::before,.handle::after{content:"";position:absolute;left:-7px;width:34px;height:15px;border-radius:4px;z-index:-1;
+    background:linear-gradient(180deg,var(--chrome) 0%,var(--chrome-mid) 55%,var(--chrome-lo) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65),2px 4px 7px rgba(0,0,0,.65)}
+  .handle::before{top:-9px}.handle::after{bottom:-9px}
+
+  /* ═══ control panel: airy, groups evenly spread ═══ */
+  .panel{position:relative;border-radius:8px;margin:20px 0 18px;padding:16px 14px 14px;display:flex;flex-direction:column;justify-content:space-between;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.55 0 0 0 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(168deg,var(--choc-hi) 0%,var(--choc) 38%,var(--choc-lo) 100%);
+    background-blend-mode:soft-light,normal;
+    box-shadow:inset 1px 1px 0 rgba(255,255,255,.1),inset -1px -1px 0 rgba(0,0,0,.75),inset 0 0 0 1px #0d0908,4px 6px 14px -4px rgba(0,0,0,.6)}
+  .panel::before{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;
+    background:linear-gradient(112deg,rgba(255,255,255,.09) 0 20%,rgba(255,255,255,.01) 34%,rgba(255,255,255,0) 50%),radial-gradient(80% 30% at 50% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 70%)}
+  .group{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .lab{font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.18em;font-size:9.5px;color:var(--silk);font-weight:600}
+  .lab.dim{color:var(--silk-dim);font-weight:500}
+
+  .vfd{position:relative;width:100%;height:52px;border-radius:4px;overflow:hidden;padding:0 11px;display:flex;flex-direction:column;justify-content:center;
+    background:linear-gradient(#09140e,#040907);
+    box-shadow:inset 2px 3px 7px rgba(0,0,0,.95),inset -1px -1px 0 rgba(255,255,255,.06),0 1px 0 rgba(255,255,255,.08)}
+  .vfd .seg{font-family:var(--f-vfd);color:var(--vfd);text-shadow:0 0 9px rgba(124,242,154,.6);font-size:18px;letter-spacing:.16em;line-height:1}
+  .vfd .seg small{display:block;font-size:9.5px;letter-spacing:.1em;color:#4fae6a;text-shadow:none;margin-top:6px;white-space:nowrap}
+  .vfd::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(rgba(255,255,255,.035) 0 1px,rgba(0,0,0,0) 1px 3px),linear-gradient(105deg,rgba(255,255,255,.10),rgba(255,255,255,0) 32%),linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0) 30%)}
+  .modebar{display:flex;align-items:center;justify-content:center;gap:12px}
+  .mem{width:32px;height:19px;border:none;border-radius:3px;cursor:pointer;color:#2a211b;font-family:var(--f-vfd);font-size:13px;line-height:1;padding:0;
+    background:linear-gradient(#f4ebd6,#cdbf9f);box-shadow:inset 1px 1px 0 #fff9ec,inset -1px -1px 0 rgba(0,0,0,.28),1px 2px 3px rgba(0,0,0,.6);transition:transform .06s,box-shadow .06s}
+  .mem:active{transform:translate(1px,1px);box-shadow:inset 1px 1px 0 #fff9ec,inset -1px -1px 0 rgba(0,0,0,.28),0 0 1px rgba(0,0,0,.6)}
+  .mem:focus-visible{outline:2px solid var(--vfd);outline-offset:2px}
+
+  .fliprow{display:flex;align-items:center;justify-content:center;gap:14px}
+  .fliprow .lab{opacity:.45;transition:opacity .15s}
+  .fliprow .lab.act{opacity:1}
+  .flip{position:relative;width:70px;height:26px;border:none;border-radius:13px;cursor:pointer;padding:0;background:linear-gradient(#0c0907,#1e1713);
+    box-shadow:inset 2px 3px 5px rgba(0,0,0,.95),inset -1px -1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.07)}
+  .flip .lever{position:absolute;top:3px;left:3px;width:32px;height:20px;border-radius:10px;
+    background:linear-gradient(160deg,var(--chrome-hi),var(--chrome) 40%,var(--chrome-mid) 80%,var(--chrome-lo));
+    box-shadow:inset 1px 1px 0 #fff,2px 3px 4px rgba(0,0,0,.7);transition:left .16s cubic-bezier(.4,1.5,.6,1)}
+  .flip[data-pos="hard"] .lever{left:35px}
+  .flip:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+  .skirt{border-radius:50%;padding:6px;
+    background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.12) 0deg 1deg,rgba(0,0,0,.1) 1deg 2deg),
+      conic-gradient(from 200deg,var(--chrome-hi),var(--chrome-mid) 16%,var(--chrome) 30%,var(--chrome-lo) 50%,var(--chrome) 64%,var(--chrome-mid) 82%,var(--chrome-hi));
+    box-shadow:3px 5px 10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.45),-1px -1px 0 rgba(255,255,255,.35),inset 1px 1px 2px rgba(255,255,255,.5)}
+  .knob{position:relative;border-radius:50%;cursor:grab;touch-action:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0.55 0 0 0 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(circle at 32% 26%,rgba(255,255,255,.22),rgba(255,255,255,0) 32%),radial-gradient(circle at 35% 28%,#4c3d33 0%,#2a2119 45%,#120d0a 100%);
+    background-blend-mode:soft-light,normal,normal;
+    box-shadow:inset 2px 2px 4px rgba(255,255,255,.14),inset -3px -4px 6px rgba(0,0,0,.75),0 0 0 1px #0a0706}
+  .knob:active{cursor:grabbing}
+  .knob:focus-visible{outline:2px solid var(--amber);outline-offset:9px}
+  .knob .ptr{position:absolute;left:50%;border-radius:2px;background:#f7f0dc;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),1px 1px 2px rgba(0,0,0,.6)}
+  .knob-big{width:92px;height:92px}
+  .knob-big .ptr{top:9px;width:4px;height:24px;margin-left:-2px;transform-origin:50% 37px}
+  .knob-sm{width:34px;height:34px}
+  .knob-sm .ptr{top:4px;width:3px;height:10px;margin-left:-1.5px;transform-origin:50% 13px}
+  .dialwrap{position:relative;width:146px;height:146px;display:grid;place-items:center}
+  svg.ticks{position:absolute;inset:0;overflow:visible}
+  .dialcap{position:absolute;bottom:2px;left:50%;transform:translateX(-50%)}
+  .row3{display:flex;justify-content:space-between;width:100%;padding:0 2px}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px}
+  .cell .val{font-family:var(--f-vfd);font-size:10px;color:var(--silk-dim);font-variant-numeric:tabular-nums}
+
+  /* ═══ callouts ═══ */
+  .callout{position:absolute;font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.12em;font-size:11px;color:#0f0d0b;
+    background:var(--amber-hot);padding:3px 8px;border-radius:3px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5}
+  .callout::before{content:"";position:absolute;background:var(--amber-hot);height:1px;top:50%}
+  .callout.l::before{right:100%;width:22px}
+  .callout.r::before{left:100%;width:22px}
+  .stage.annot .callout{opacity:.95}
+
+  /* ═══ spec ═══ */
+  .specs{margin-top:clamp(34px,5vw,56px);display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(272px,1fr))}
+  .card{border:1px solid var(--hair);border-radius:10px;padding:18px 18px 20px;background:var(--ground-2)}
+  .card h2{font-size:12px;font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.2em;color:var(--ink-dim);margin:0 0 14px;font-weight:600}
+  .card p{margin:0 0 10px;font-size:13.5px;line-height:1.65;color:var(--ink-dim)}
+  .card p strong{color:var(--ink);font-weight:600}
+  .card code{font-family:var(--f-vfd);font-size:12px;color:var(--amber-hot)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:6px 0;border-bottom:1px solid #241f1b;vertical-align:top}
+  th{font-family:var(--f-silk);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px;color:var(--ink-dim);font-weight:600}
+  td.num{font-family:var(--f-vfd);font-variant-numeric:tabular-nums;color:var(--amber-hot);white-space:nowrap}
+  .stages{display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px}
+  .stg{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:baseline;font-size:13px;color:var(--ink-dim)}
+  .stg .num{font-family:var(--f-vfd);color:var(--amber-hot);font-variant-numeric:tabular-nums}
+  .mats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+  .mat{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ink-dim)}
+  .mat i{width:28px;height:28px;border-radius:6px;flex:none;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.4),1px 2px 3px rgba(0,0,0,.5)}
+  .mat code{font-size:11px;color:var(--ink);display:block}
+  @media (prefers-reduced-motion: reduce){.flip .lever{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Mipe Media · Plugin GUI · Design Review 08 · Tür, Lochblech, finale Modusnamen</div>
+      <h1>Microwave</h1>
+      <p class="sub">Fünf Modi im VFD-Fenster: <em>Clipper</em> (Mikrowellen-Reis), <em>Turbo</em> (Instant-Ramen),
+        <em>Tube Amp</em> (Marshmallows), <em>Deep Heat</em> (Tiefkühl-Lasagne) und <em>Blackout</em> (Tortilla-Wraps).
+        Turbo, Deep Heat und Blackout sind <strong>freie Nachbauten</strong> — angeregt von Fruity Fast Dist und den
+        Patcher-Presets „Thermal Clip 1.2" und „Solar Eclipse 1.8" von Outer Lives, aber nicht gegen die Originale verifiziert.
+        Bedienelemente bleiben an derselben Stelle; Pre-Gain ist überall derselbe Dial.</p>
+    </div>
+    <div class="right">
+      <button class="btn" id="annot" aria-pressed="false">Beschriftung</button>
+      <button class="btn" id="demo" aria-pressed="true">Signal</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="scaler" id="scaler">
+      <div class="device" id="device">
+        <div class="brow"></div>
+        <div class="body">
+
+          <div class="door">
+            <div class="hinge"></div>
+            <div class="glass">
+              <div class="port">
+                <canvas id="cavity"></canvas>
+                <div class="mesh"></div>
+                <div class="reflect"></div>
+              </div>
+            </div>
+            <div class="handle"></div>
+            <div class="brand"><b>MICROWAVE</b><span>Mipe Media · 700 W</span></div>
+          </div>
+
+          <div class="panel">
+            <div class="group">
+              <div class="vfd"><div class="seg" id="vfdMain">CLIPPER</div></div>
+              <div class="modebar">
+                <button class="mem" id="prev" title="Modus zurück">‹</button>
+                <span class="lab dim">Mode</span>
+                <button class="mem" id="next" title="Modus vor">›</button>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="fliprow">
+                <span class="lab act" id="lSoft">Soft</span>
+                <button class="flip" id="flip" data-pos="soft" role="switch" aria-checked="false" aria-label="Variante umschalten"><span class="lever"></span></button>
+                <span class="lab" id="lHard">Hard</span>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="row3">
+                <div class="cell">
+                  <div class="skirt"><div class="knob knob-sm" id="kThresh" tabindex="0" role="slider" aria-label="Threshold"><span class="ptr"></span></div></div>
+                  <span class="lab" id="nThresh">Thresh</span><span class="val" id="vThresh">–6.0 dB</span>
+                </div>
+                <div class="cell">
+                  <div class="skirt"><div class="knob knob-sm" id="kMix" tabindex="0" role="slider" aria-label="Mix"><span class="ptr"></span></div></div>
+                  <span class="lab" id="nMix">Mix</span><span class="val" id="vMix">100 %</span>
+                </div>
+                <div class="cell">
+                  <div class="skirt"><div class="knob knob-sm" id="kOut" tabindex="0" role="slider" aria-label="Output"><span class="ptr"></span></div></div>
+                  <span class="lab" id="nOut">Out</span><span class="val" id="vOut">0.0 dB</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="dialwrap">
+                <svg class="ticks" viewBox="0 0 150 150" aria-hidden="true"></svg>
+                <div class="skirt">
+                  <div class="knob knob-big" id="kDrive" tabindex="0" role="slider" aria-label="Pre-Gain" aria-valuemin="0" aria-valuemax="100"><span class="ptr"></span></div>
+                </div>
+                <span class="lab dialcap">Pre-Gain</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="callout r" style="left:calc(50% + 262px);top:50px">VFD · Modus-Fenster</div>
+    <div class="callout r" style="left:calc(50% + 262px);top:170px">Soft / Hard Kippschalter</div>
+    <div class="callout r" style="left:calc(50% + 262px);top:262px">Thresh · Mix · Out</div>
+    <div class="callout r" style="left:calc(50% + 262px);top:390px">Pre-Gain · Chromdial</div>
+    <div class="callout l" style="right:calc(50% + 262px);top:120px">Fenster mit breitem Rahmen</div>
+    <div class="callout l" style="right:calc(50% + 262px);top:250px">Essen pro Modus · raucht · brennt</div>
+  </div>
+
+  <div class="specs">
+    <div class="card">
+      <h2>Proportionen</h2>
+      <p>Gerät <code>860 × 480</code>. Tür <code>~560</code> breit mit <code>30 px</code> schwarzem Rahmen um das Fenster —
+        das Fenster ist bewusst kleiner als die Tür, wie bei echten Geräten. Griff <code>26 px</code>, freistehend.
+        Bedienfeld <code>212 px</code>, vier Gruppen gleichmäßig über die Höhe verteilt statt gestapelt.</p>
+      <p><strong>Lichtregel bleibt:</strong> eine Quelle oben links; Erhabenes hell oben links, Vertieftes dunkel oben links.
+        Garraumlampe ist die zweite, eigene Lichtwelt und leuchtet nur bei Signal.</p>
+    </div>
+
+    <div class="card">
+      <h2>Garraum-Dramaturgie</h2>
+      <div class="stages">
+        <div class="stg"><span class="num">0 – 15 %</span><span>Essen frisch, Teller sauber, nur Lampe und Drehteller.</span></div>
+        <div class="stg"><span class="num">15 – 50 %</span><span>Dünne Rauchfäden, Kruste wird goldbraun → dunkel.</span></div>
+        <div class="stg"><span class="num">50 – 85 %</span><span>Offene Flammen, flackerndes Orange im Garraum, dichter Rauch.</span></div>
+        <div class="stg"><span class="num">ab 85 %</span><span>Harter Schnitt: das Essen ist weg, an seiner Stelle liegt ein grauer Aschehaufen mit schwelenden Resten. Kein Überblenden.</span></div>
+        <div class="stg"><span class="num">95 – 100 %</span><span>Die Asche glüht: Glutnester pulsieren orange, der ganze Garraum bekommt einen warmen Schein.</span></div>
+      </div>
+      <p style="margin-top:12px">Gekoppelt an Pre-Gain, weil das der Regler ist, den man beim Spielen greift.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modus 1 · Clipper</h2>
+      <table>
+        <tr><th>Position</th><th>Regler</th><th>Bereich · Default</th></tr>
+        <tr><td>Dial</td><td>Pre-Gain</td><td class="num">0 … +30 dB · +12</td></tr>
+        <tr><td>Kipp</td><td>Kurve</td><td class="num">Soft / Hard · Soft</td></tr>
+        <tr><td>Klein 1</td><td>Thresh</td><td class="num">–36 … 0 dB · –6</td></tr>
+        <tr><td>Klein 2</td><td>Mix</td><td class="num">0 … 100 % · 100</td></tr>
+        <tr><td>Klein 3</td><td>Out</td><td class="num">–24 … +12 dB · 0</td></tr>
+      </table>
+      <p style="margin-top:12px">Essen: Mikrowellen-Reis in der Plastikschale. Kein Bypass am Gerät — das macht die DAW.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modus 2 · Turbo <span style="color:var(--ink-dim);font-weight:400">(angeregt von Fruity Fast Dist)</span></h2>
+      <table>
+        <tr><th>Position</th><th>Regler</th><th>Bereich · Default</th></tr>
+        <tr><td>Dial</td><td>Pre-Gain <em style="color:var(--ink-dim)">(= FL „Pre")</em></td><td class="num">0 … +30 dB · +12</td></tr>
+        <tr><td>Kipp</td><td>Type</td><td class="num">A / B · A</td></tr>
+        <tr><td>Klein 1</td><td>Thres</td><td class="num">0 … 100 % · 50</td></tr>
+        <tr><td>Klein 2</td><td>Mix</td><td class="num">0 … 100 % · 100</td></tr>
+        <tr><td>Klein 3</td><td>Post</td><td class="num">0 … 100 % · 100</td></tr>
+      </table>
+      <p style="margin-top:12px">Dieselben fünf Bedienelemente wie Fruity Fast Dist (PRE · THRES · A/B · MIX · POST) auf denselben Plätzen.
+        Thres regelt dort Einsatzpunkt <strong>und</strong> Stärke des Waveshapings; Post max = 100 % Pegel.
+        Essen: Instant-Ramen im Becher, Deckel halb abgezogen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modus 3 · Tube Amp</h2>
+      <table>
+        <tr><th>Position</th><th>Regler</th><th>Bereich · Default</th></tr>
+        <tr><td>Dial</td><td>Pre-Gain</td><td class="num">0 … +30 dB · +12</td></tr>
+        <tr><td>Kipp</td><td>Class</td><td class="num">A / AB · A</td></tr>
+        <tr><td>Klein 1</td><td>Heat</td><td class="num">0 … 100 % · 50</td></tr>
+        <tr><td>Klein 2</td><td>Bias</td><td class="num">Cold … Hot · 50</td></tr>
+        <tr><td>Klein 3</td><td>Tone</td><td class="num">–6 … +6 dB · 0</td></tr>
+      </table>
+      <p style="margin-top:12px">Kein Master: der Ausgang ist pegelkompensiert (Auto-Gain), damit Heat und Bias
+        den Klang ändern, nicht die Lautstärke. VFD zeigt die simulierte Röhrentemperatur. Essen: vier Marshmallows — sie blähen sich mit der Hitze auf, rösten und sacken zusammen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Thermisches Clipping · DSP</h2>
+      <p><strong>Stufe:</strong> asymmetrischer Triodenwaveshaper nach 12AX7-Vorbild — positive Halbwelle wird durch
+        Gitterstrom weich komprimiert, negative läuft frei bis zum harten Cut-off (viel 2. Harmonische, dann 3.).
+        Koppelkondensator als Hochpass dahinter, 8× Oversampling.</p>
+      <p><strong>Heat:</strong> ein langsamer Hüllkurvenfolger (Attack ≈ 40 ms, Release ≈ 900 ms) misst, wie hart die
+        Stufe gefahren wird. Je heißer, desto weiter driftet der Arbeitspunkt (Bias-Shift → Asymmetrie), desto tiefer
+        sackt die Versorgung (Sag → Kompression, „Bloom") und desto weicher wird das Knie. Der Regler bestimmt, wie stark
+        Pegel in Hitze umgesetzt wird. Bei 0 % verhält sich die Röhre statisch.</p>
+      <p><strong>Bias:</strong> Kaltbias = Crossover-Kratzen und harte Kanten, Heißbias = fette gerade Harmonische
+        und früher Einsatz. <strong>Class A / AB:</strong> A = Single-Ended, asymmetrisch, mehr Sag; AB = Gegentakt,
+        gerade Harmonische heben sich auf, straffer, Crossover-Kerbe bei kaltem Bias. <strong>Tone:</strong> Tilt-EQ um 1 kHz
+        nach der Stufe.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modus 4 · Deep Heat <span style="color:var(--ink-dim);font-weight:400">(angeregt von Thermal Clip 1.2)</span></h2>
+      <table>
+        <tr><th>Position</th><th>Regler</th><th>Original · Default</th></tr>
+        <tr><td>Dial</td><td>Pre-Gain</td><td class="num">= Input · 48.5 %</td></tr>
+        <tr><td>Kipp</td><td>Hard / Soft</td><td class="num">= SOFT CLIPPING · Hard</td></tr>
+        <tr><td>Klein 1</td><td>Detail</td><td class="num">= detail · 21 %</td></tr>
+        <tr><td>Klein 2</td><td>Low Cut</td><td class="num">= Low Cut · 317 Hz</td></tr>
+        <tr><td>Klein 3</td><td>Sub</td><td class="num">= bass multiplier · 50 %</td></tr>
+      </table>
+      <p style="margin-top:12px">Nicht übernommen: <strong>Resonance</strong> (Original-Default 0 = aus → fest 0) und
+        <strong>Output</strong> (Limiter-Gain, Default 50 % ≈ 0 dB → fest). Essen: Tiefkühl-Lasagne in der schwarzen Schale, der Frost taut mit der Hitze ab.</p>
+    </div>
+
+    <div class="card">
+      <h2>Deep Heat · Signalfluss (aus dem Preset gelesen)</h2>
+      <p><strong>1 · Input-Stufe:</strong> drei kaskadierte Fruity Balance, jede mit Volume =
+        Tension(Input, +42.6) → Gesamtgain = g³, max ≈ +5.8 dB. Das ist unser Pre-Gain.</p>
+      <p><strong>2 · Sub-Pfad:</strong> Roh-Input → EQ2 [LP 96 Hz · HP 31 Hz · LP 790 Hz], Pegel =
+        Tension(Sub, −15.2). Wird <em>vor</em> die Clipper addiert (x + sub) — Sub verstärkt also, was in den Clipper geht.</p>
+      <p><strong>3 · Clipper (Kippschalter):</strong> Hard = Fruity WaveShaper mit Identitätskurve (bipolar) → harter Clip
+        bei 0 dBFS. Soft = Fruity Soft Clipper, Threshold 1/127, Post 127/127. Nur ein Pfad ist offen (Balance-Gates 1−S / S).</p>
+      <p><strong>4 · Delta:</strong> Stereo Shaper (L→L = R→R = −100 %) invertiert (x + sub); Summe mit dem Clip ergibt
+        clip − in = <strong>−δ</strong>, gewichtet mit k = Tension(Detail, +18.4) · 1.25.</p>
+      <p><strong>5 · Residuum-Filter:</strong> EQ2 „High Pass": HP bei Low Cut, Bandbreite = 1 − Resonance, plus fester LP
+        790 Hz → das Residuum ist bandbegrenzt (317 Hz … 790 Hz beim Default).</p>
+      <p><strong>6 · Rekombination:</strong> ±-Hälften des Residuums (Positive/Negative Delta) und ±-Hälften des Clips
+        (Positives/Negatives Clipped) summieren in EQ2 „Tone": <code>y = clip(x+sub) − k·BP(δ)</code>. Tone: High Shelf bei
+        Low-Cut-Frequenz, Gain = ((−Sub·4)/8 + .5) → −9 dB bei Sub 50 %; Main Level = ((2·Sub·Detail)/8 + .5).</p>
+      <p><strong>7 · Ausgang:</strong> Fruity Limiter (Gain = Output) → Soft Clipper (Thr 15/127, Post = S·0.94) →
+        WaveShaper-Identität = finaler Hard Clip. 8× Oversampling empfohlen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modus 5 · Blackout <span style="color:var(--ink-dim);font-weight:400">(angeregt von Solar Eclipse 1.8)</span></h2>
+      <table>
+        <tr><th>Position</th><th>Regler</th><th>Original · Default</th></tr>
+        <tr><td>Dial</td><td>Pre-Gain</td><td class="num">= Input · 34 %</td></tr>
+        <tr><td>Kipp</td><td>Hard / Soft</td><td class="num">= SOFT CLIPPING · Hard</td></tr>
+        <tr><td>Klein 1</td><td>Detail</td><td class="num">= detail · 34.7 %</td></tr>
+        <tr><td>Klein 2</td><td>Low Cut</td><td class="num">= Low Cut · 317 Hz</td></tr>
+        <tr><td>Klein 3</td><td>Crush</td><td class="num">= CRUSH · 100 %</td></tr>
+      </table>
+      <p style="margin-top:12px">Nicht übernommen: <strong>Resonance</strong> (Default 0 → fest) und <strong>Output</strong>
+        (Default 80 % → fest). Der Sub-EQ des Originals ist im Preset nicht mehr verkabelt — entfällt. Essen: zwei gerollte Tortilla-Wraps.</p>
+    </div>
+
+    <div class="card">
+      <h2>Blackout · Signalfluss (aus dem Preset gelesen)</h2>
+      <p><strong>Prinzip:</strong> derselbe Detail-Clipper, aber nach Polarität aufgetrennt und <em>über Kreuz</em> injiziert.
+        Zwei spiegelgleiche Ketten, eine je Ausgangs-Halbwelle.</p>
+      <p><strong>Kette A (negative Halbwelle):</strong> δ = x − clip(x) (Flip Polarity + Summe), Gewicht k = Tension(Detail, +3.1)·1.25 →
+        HP bei Low Cut (Bandbreite 1 − Res, kein LP mehr) → <em>Positive Delta</em> behält δ⁺ → wird zu <em>Negative Dry</em> = min(x, 0)
+        addiert → EQ2 „Color" → <em>Negative Out</em> = min(·, 0), hart geclippt bei −1.</p>
+      <p><strong>Kette B (positive Halbwelle):</strong> identisch auf −x (Stereo-Shaper-Inverter „hard flipped"/„soft flipped"), am Ende
+        wieder invertiert. Ergibt clip⁺(x⁺ + HP(kδ)⁻).</p>
+      <p><strong>Summe:</strong> <code>y = clip⁻( x⁻ + HP(kδ)⁺ ) + clip⁺( x⁺ + HP(kδ)⁻ )</code> — das hochpassgefilterte Residuum
+        der positiven Spitzen landet in der negativen Halbwelle und umgekehrt, erst dann wird geclippt.</p>
+      <p><strong>Crush</strong> steuert den „Color"-EQ: High Shelf 2.7 kHz Gain = Crush/2 (100 % = 0 dB, 0 % = −18 dB), Low Shelf
+        571 Hz Gain = .165 + Crush/3 (100 % = 0 dB, 0 % = −12 dB), Main Level = −Crush/3 + .83 (100 % = 0 dB, 0 % = Boost).
+        Weniger Crush = dunkler und lauter → mehr Clip in den Out-Shapern. Ausgang: Balance mit Output-Gain.</p>
+    </div>
+
+    <div class="card">
+      <h2>Materialien &amp; Umsetzung</h2>
+      <div class="mats">
+        <div class="mat"><i style="background:linear-gradient(160deg,#f6eedb,#e6d9be 40%,#bfb08f)"></i><span>Almond<code>#E6D9BE</code></span></div>
+        <div class="mat"><i style="background:linear-gradient(158deg,#3a322c,#1f1915 30%,#100c0a)"></i><span>Tür schwarz, glänzend<code>#1F1915</code></span></div>
+        <div class="mat"><i style="background:conic-gradient(from 200deg,#f4f2ec,#8e897f 16%,#cfcbc1 30%,#4d4942 50%,#cfcbc1 64%,#8e897f 82%,#f4f2ec)"></i><span>Chrom<code>#CFCBC1</code></span></div>
+        <div class="mat"><i style="background:#f2efe6"></i><span>Porzellanteller<code>#F2EFE6</code></span></div>
+      </div>
+      <p style="margin-top:14px"><strong>JUCE:</strong> Gehäuse als ein gerendertes PNG, Knöpfe als Film-Strips (Blender, Ortho,
+        31 Frames), Labels als Text. Garraum über <code>juce::OpenGLContext</code> — Teller, Essen je Modus, Rauch- und
+        Feuer-Sprites, Lampe.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+        onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=function(){window.__startCavity&&window.__startCavity()};document.head.appendChild(s)"></script>
+<script>
+(function(){
+  var stage = document.getElementById('stage'), scaler = document.getElementById('scaler');
+  function fit(){ var w = stage.clientWidth, s = Math.min(1.3, Math.max(0.4, w / 880)); scaler.style.transform = 'scale(' + s + ')'; stage.style.height = (480 * s + 20) + 'px'; }
+  window.addEventListener('resize', fit); fit();
+
+  /* Modes: same physical controls, different labels/ranges. Pre-Gain is shared. */
+  var MODES = [
+    { name: 'CLIPPER', flip: ['Soft', 'Hard'], k: ['Thresh', 'Mix', 'Out'], defaults: { thresh: 0.833, mix: 1, out: 0.666, flip: false },
+      fmtThresh: function(v){ return fmt(-36 + v * 36, 1, 'dB'); }, fmtOut: function(v){ return fmt(-24 + v * 36, 1, 'dB'); },
+      vfd: function(P, f){ return (f ? 'HARD' : 'SOFT') + ' · +' + dbDrive().toFixed(1) + ' dB · TH ' + (-36 + P.thresh * 36).toFixed(1); } },
+    { name: 'TURBO', flip: ['A', 'B'], k: ['Thres', 'Mix', 'Post'], defaults: { thresh: 0.5, mix: 1, out: 1, flip: false },
+      fmtThresh: function(v){ return Math.round(v * 100) + ' %'; }, fmtOut: function(v){ return Math.round(v * 100) + ' %'; },
+      vfd: function(P, f){ return 'TYPE ' + (f ? 'B' : 'A') + ' · +' + dbDrive().toFixed(1) + ' dB · TH ' + Math.round(P.thresh * 100) + ' %'; } },
+    { name: 'TUBE AMP', flip: ['A', 'AB'], k: ['Heat', 'Bias', 'Tone'], defaults: { thresh: 0.5, mix: 0.5, out: 0.5, flip: false },
+      fmtThresh: function(v){ return Math.round(v * 100) + ' %'; }, fmtOut: function(v){ var t = Math.round((v - .5) * 12); return (t > 0 ? '+' : t < 0 ? '–' : '') + Math.abs(t) + ' dB'; },
+      vfd: function(P, f){ var temp = Math.round(38 + 300 * P.drive * (0.5 + 0.5 * P.thresh)); return 'CLASS ' + (f ? 'AB' : 'A') + ' · +' + dbDrive().toFixed(1) + ' dB · ' + temp + ' °C'; } },
+    { name: 'DEEP HEAT', flip: ['Hard', 'Soft'], k: ['Detail', 'Low Cut', 'Sub'], defaults: { thresh: 0.21, mix: 0.40, out: 0.501, flip: false },
+      fmtThresh: function(v){ return Math.round(v * 100) + ' %'; }, fmtMix: hz, fmtOut: function(v){ return Math.round(v * 100) + ' %'; },
+      vfd: function(P, f){ return (f ? 'SOFT' : 'HARD') + ' · +' + dbDrive().toFixed(1) + ' dB · LC ' + hz(P.mix); } },
+    { name: 'BLACKOUT', flip: ['Hard', 'Soft'], k: ['Detail', 'Low Cut', 'Crush'], defaults: { thresh: 0.347, mix: 0.40, out: 1.0, flip: false },
+      fmtThresh: function(v){ return Math.round(v * 100) + ' %'; }, fmtMix: hz, fmtOut: function(v){ return Math.round(v * 100) + ' %'; },
+      vfd: function(P, f){ return (f ? 'SOFT' : 'HARD') + ' · +' + dbDrive().toFixed(1) + ' dB · CRUSH ' + Math.round(P.out * 100) + ' %'; } }
+  ];
+  /* FL Parametric EQ 2 frequency law: 20 Hz · 10^(3v) → 20 Hz … 20 kHz */
+  function hz(v){ var f = 20 * Math.pow(10, 3 * v); return f >= 1000 ? (f / 1000).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' kHz' : Math.round(f) + ' Hz'; }
+  var mode = 0, demo = true;
+  var P = { drive: 0.42, thresh: 0.833, mix: 1, out: 0.666 }, hard = false;
+  var saved = MODES.map(function(m){ return Object.assign({}, m.defaults); });
+  var dbDrive = function(){ return P.drive * 30; };
+  window.__mw = { P: P, isLive: function(){ return demo; }, getMode: function(){ return mode; }, heat: function(){ return P.thresh; } };
+
+  var svg = document.querySelector('svg.ticks'), ns = 'http://www.w3.org/2000/svg';
+  for (var i = 0; i <= 10; i++){
+    var a = (-135 + i * 27) * Math.PI / 180, r1 = 70, r2 = i % 5 === 0 ? 61 : 65;
+    var ln = document.createElementNS(ns, 'line');
+    ln.setAttribute('x1', 75 + Math.sin(a) * r1); ln.setAttribute('y1', 75 - Math.cos(a) * r1);
+    ln.setAttribute('x2', 75 + Math.sin(a) * r2); ln.setAttribute('y2', 75 - Math.cos(a) * r2);
+    ln.setAttribute('stroke', i % 5 === 0 ? '#e9dcc0' : 'rgba(233,220,192,.55)');
+    ln.setAttribute('stroke-width', i % 5 === 0 ? 2 : 1); ln.setAttribute('stroke-linecap', 'round'); svg.appendChild(ln);
+  }
+
+  var applyFns = {};
+  function bindKnob(el, key, sweep, defKey, onChange){
+    /* Nur der Zeiger dreht. Die Kappe trägt das Glanzlicht — dreht sie mit,
+       wandert die Lichtquelle um den Knopf, und die Lichtregel bricht. */
+    var ptr = el.querySelector('.ptr');
+    function apply(){ if (ptr) ptr.style.transform = 'rotate(' + (-sweep + P[key] * sweep * 2) + 'deg)'; el.setAttribute('aria-valuenow', Math.round(P[key] * 100)); onChange && onChange(); }
+    var dragging = false, sy = 0, sv = 0;
+    el.addEventListener('pointerdown', function(e){ dragging = true; sy = e.clientY; sv = P[key]; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+    el.addEventListener('pointermove', function(e){ if (!dragging) return; P[key] = Math.max(0, Math.min(1, sv + (sy - e.clientY) / 160)); apply(); });
+    el.addEventListener('pointerup', function(){ dragging = false; }); el.addEventListener('pointercancel', function(){ dragging = false; });
+    el.addEventListener('dblclick', function(){ P[key] = defKey === 'drive' ? 0.42 : MODES[mode].defaults[defKey]; apply(); });
+    el.addEventListener('keydown', function(e){ var st = e.shiftKey ? 0.01 : 0.04, m = true;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') P[key] = Math.min(1, P[key] + st); else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') P[key] = Math.max(0, P[key] - st); else m = false;
+      if (m){ e.preventDefault(); apply(); } });
+    applyFns[key] = apply; apply();
+  }
+  function fmt(v, d, u){ var r = Math.round(v * Math.pow(10, d)) / Math.pow(10, d); return (r > 0 ? '+' : r < 0 ? '–' : '') + Math.abs(r).toFixed(d) + ' ' + u; }
+  var vfdMain = document.getElementById('vfdMain');
+  function paintVfd(){ var M = MODES[mode]; vfdMain.innerHTML = M.name + '<small>' + M.vfd(P, hard) + '</small>'; }
+  bindKnob(document.getElementById('kDrive'), 'drive', 135, 'drive', paintVfd);
+  bindKnob(document.getElementById('kThresh'), 'thresh', 140, 'thresh', function(){ document.getElementById('vThresh').textContent = MODES[mode].fmtThresh(P.thresh); paintVfd(); });
+  bindKnob(document.getElementById('kMix'), 'mix', 140, 'mix', function(){ var M = MODES[mode]; document.getElementById('vMix').textContent = M.fmtMix ? M.fmtMix(P.mix) : M.name === 'TUBE AMP' ? (P.mix < .45 ? 'COLD ' : P.mix > .55 ? 'HOT ' : '') + Math.round(P.mix * 100) + ' %' : Math.round(P.mix * 100) + ' %'; paintVfd(); });
+  bindKnob(document.getElementById('kOut'), 'out', 140, 'out', function(){ document.getElementById('vOut').textContent = MODES[mode].fmtOut(P.out); });
+
+  var flip = document.getElementById('flip'), lA = document.getElementById('lSoft'), lB = document.getElementById('lHard');
+  function paintFlip(){ flip.dataset.pos = hard ? 'hard' : 'soft'; flip.setAttribute('aria-checked', String(hard)); lA.classList.toggle('act', !hard); lB.classList.toggle('act', hard); }
+  flip.addEventListener('click', function(){ hard = !hard; paintFlip(); paintVfd(); });
+
+  function setMode(next){
+    saved[mode] = { thresh: P.thresh, mix: P.mix, out: P.out, flip: hard };
+    mode = (next + MODES.length) % MODES.length;
+    var M = MODES[mode], s = saved[mode];
+    P.thresh = s.thresh; P.mix = s.mix; P.out = s.out; hard = s.flip;
+    lA.textContent = M.flip[0]; lB.textContent = M.flip[1];
+    document.getElementById('nThresh').textContent = M.k[0]; document.getElementById('nMix').textContent = M.k[1]; document.getElementById('nOut').textContent = M.k[2];
+    paintFlip(); applyFns.thresh(); applyFns.mix(); applyFns.out(); paintVfd();
+  }
+  document.getElementById('prev').addEventListener('click', function(){ setMode(mode - 1); });
+  document.getElementById('next').addEventListener('click', function(){ setMode(mode + 1); });
+  paintFlip(); paintVfd();
+  var annot = document.getElementById('annot');
+  annot.addEventListener('click', function(){ var p = annot.getAttribute('aria-pressed') === 'true'; annot.setAttribute('aria-pressed', String(!p)); stage.classList.toggle('annot', !p); });
+  var demoBtn = document.getElementById('demo');
+  demoBtn.addEventListener('click', function(){ demo = !demo; demoBtn.setAttribute('aria-pressed', String(demo)); });
+})();
+
+/* ═══════════ 3D cavity — procedural PBR ═══════════ */
+window.__startCavity = function(){
+  if (window.__cavityStarted) return; window.__cavityStarted = true;
+  var canvas = document.getElementById('cavity'), S = window.__mw;
+  if (!window.THREE){ fallback2D(canvas, S); return; }
+  var THREE = window.THREE;
+  var W = canvas.clientWidth || 500, H = canvas.clientHeight || 340;
+  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H, false);
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  var scene = new THREE.Scene();
+  /* Bildwinkel folgt der Fensterhöhe: dieselbe Weltgröße pro Pixel wie bei der
+     Referenzhöhe von 330 px. Ein kleineres Sichtfeld schneidet damit an, statt
+     das Essen mitzuverkleinern. */
+  var REF_H = 330, REF_FOV = 25;
+  var fov = 2 * Math.atan(Math.tan(REF_FOV * Math.PI / 360) * H / REF_H) * 180 / Math.PI;
+  var camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 60);
+  camera.position.set(0.15, 1.75, 8.4); camera.lookAt(0, 0.72, 0);
+  function col(hex){ return new THREE.Color(hex).convertSRGBToLinear(); }
+  function smooth(a, b, x){ var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  var rnd = 7; function rand(){ rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; }
+
+  /* ── procedural noise & textures ── */
+  function makeNoise(seed){
+    var p = new Uint8Array(512), r = seed, i, j, t;
+    for (i = 0; i < 256; i++) p[i] = i;
+    for (i = 255; i > 0; i--){ r = (r * 9301 + 49297) % 233280; j = Math.floor(r / 233280 * (i + 1)); t = p[i]; p[i] = p[j]; p[j] = t; }
+    for (i = 0; i < 256; i++) p[256 + i] = p[i];
+    function fade(t){ return t * t * (3 - 2 * t); }
+    function h(x, y){ return p[(p[x & 255] + (y & 255)) & 511] / 255; }
+    function n2(x, y){ var xi = Math.floor(x), yi = Math.floor(y), u = fade(x - xi), v = fade(y - yi);
+      var a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+    return function(x, y, oct){ var s = 0, a = .5, f = 1, m = 0; for (var o = 0; o < (oct || 4); o++){ s += a * n2(x * f, y * f); m += a; a *= .5; f *= 2.03; } return s / m; };
+  }
+  var NZ = makeNoise(11);
+  /* tileable fbm: F(u,v) with period 1 */
+  function F(u, v, scale, oct){ var x = u * scale, y = v * scale, P = scale;
+    var a = NZ(x, y, oct), b = NZ(x - P, y, oct), c = NZ(x, y - P, oct), d = NZ(x - P, y - P, oct);
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; }
+  function mix3(a, b, f){ return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+  function tex(size, fn, srgb, rx, ry){
+    var c = document.createElement('canvas'); c.width = c.height = size; var g = c.getContext('2d'), img = g.createImageData(size, size), d = img.data;
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++){ var o = (y * size + x) * 4, rgb = fn(x / size, y / size); d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; }
+    g.putImageData(img, 0, 0); var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1);
+    if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  function grey(v){ v = Math.max(0, Math.min(255, v)); return [v, v, v]; }
+
+  /* steel: brushed streaks */
+  var steelMap = tex(512, function(u, v){ var s = F(u * 0.02, v, 180, 3), n = F(u, v, 6, 3), sc = F(u, v, 90, 2); var g = 112 + 34 * (s - .5) + 26 * (n - .5) + (sc > .78 ? 30 : 0); return [g * 0.985, g, g * 1.02]; }, true, 3, 2);
+  var steelRough = tex(256, function(u, v){ return grey(105 + 60 * F(u * 0.02, v, 180, 3)); });
+  /* bun */
+  /* patty */
+  /* sliced cheese */
+  /* lettuce */
+  /* tomato slice (top-down polar) */
+  /* ash with glowing cracks */
+  var ashMap = tex(256, function(u, v){ var base = mix3([104, 100, 96], [72, 69, 66], F(u, v, 8, 3)); var gr = F(u, v, 50, 2); base = mix3(base, [150, 146, 140], Math.max(0, gr - .6) * 1.5); var cr = F(u, v, 7, 3); if (cr < .34) base = mix3(base, [30, 26, 24], (0.34 - cr) * 5); return base; }, true);
+  var ashEmis = tex(256, function(u, v){ var cr = F(u, v, 7, 3); var e = cr < .34 ? (0.34 - cr) * 6 : 0; e *= 0.5 + 0.5 * F(u, v, 20, 2); return grey(Math.min(255, e * 255)); }, true);
+  var ashBump = tex(256, function(u, v){ return grey(80 + 140 * F(u, v, 30, 3)); });
+  /* dish: glazed porcelain */
+  var dishMap = tex(256, function(u, v){ var base = [243, 240, 232]; if (F(u, v, 60, 2) > .74) base = [226, 223, 216]; return mix3(base, [236, 232, 222], .4 * F(u, v, 6, 2)); }, true);
+  /* lamp grille: perforated */
+  var grilleMap = tex(128, function(u, v){ var gx = (u * 10) % 1 - .5, gy = (v * 6) % 1 - .5; var d = Math.hypot(gx * 1.0, gy * 1.6); return d < .28 ? [255, 190, 110] : [40, 38, 34]; }, true);
+  var smokeTex = (function(){ var c = document.createElement('canvas'); c.width = c.height = 96; var g = c.getContext('2d'), img = g.createImageData(96, 96), d = img.data;
+    for (var y = 0; y < 96; y++) for (var x = 0; x < 96; x++){ var o = (y * 96 + x) * 4, dx = x / 96 - .5, dy = y / 96 - .5, r = Math.hypot(dx, dy) * 2; var a = Math.max(0, 1 - r) * (0.55 + 0.45 * NZ(x / 12, y / 12, 3)); d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.min(255, a * a * 255); }
+    g.putImageData(img, 0, 0); return new THREE.CanvasTexture(c); })();
+  var fireTex = (function(){ var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d'), rg = g.createRadialGradient(32, 40, 1, 32, 32, 31);
+    rg.addColorStop(0, 'rgba(255,250,210,1)'); rg.addColorStop(0.28, 'rgba(255,185,60,.95)'); rg.addColorStop(0.62, 'rgba(250,90,20,.55)'); rg.addColorStop(1, 'rgba(180,30,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
+  /* ── environment for reflections ── */
+  var pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x2a2521, side: THREE.BackSide })));
+  var l1 = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshBasicMaterial({ color: 0xfff1dc })); l1.position.set(0, 4.9, 0.5); l1.rotation.x = Math.PI / 2; es.add(l1);
+  var l2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), new THREE.MeshBasicMaterial({ color: 0xffb35c })); l2.position.set(4.9, 2.4, 0); l2.rotation.y = -Math.PI / 2; es.add(l2);
+  var l3 = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.5), new THREE.MeshBasicMaterial({ color: 0x8c96a8 })); l3.position.set(-4.9, 1.5, 1); l3.rotation.y = Math.PI / 2; es.add(l3);
+  scene.environment = pm.fromScene(es, 0.04).texture; pm.dispose();
+
+  /* ── cavity: brushed stainless, mica cover, perforated lamp grille ── */
+  var walls = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.8, 5.2), new THREE.MeshStandardMaterial({ map: steelMap, roughnessMap: steelRough, roughness: .55, metalness: .85, color: col('#8f8f8b'), side: THREE.BackSide, envMapIntensity: .4 }));
+  walls.position.set(0, 1.9, -0.3); walls.receiveShadow = true; scene.add(walls);
+  var mica = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.15), new THREE.MeshStandardMaterial({ color: col('#bfb096'), roughness: .95 }));
+  mica.position.set(3.78, 1.5, -0.6); mica.rotation.y = -Math.PI / 2; mica.receiveShadow = true; scene.add(mica);
+  var grille = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.55), new THREE.MeshBasicMaterial({ map: grilleMap }));
+  grille.position.set(3.78, 2.75, 0.45); grille.rotation.y = -Math.PI / 2; scene.add(grille);
+  var seams = new THREE.Mesh(new THREE.BoxGeometry(7.62, 0.04, 5.22), new THREE.MeshStandardMaterial({ color: col('#3a3733'), roughness: .5, metalness: .8 })); seams.position.set(0, 3.79, -0.3); scene.add(seams);
+
+  var amb = new THREE.AmbientLight(0x2a2418, .55); scene.add(amb);
+  var lamp = new THREE.PointLight(0xffb35c, 2.2, 14, 2); lamp.position.set(3.2, 2.85, 0.55);
+  lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0015; lamp.shadow.radius = 4; scene.add(lamp);
+  var fill = new THREE.DirectionalLight(0xfff1dc, 0.28); fill.position.set(-2, 3, 6); scene.add(fill);
+  var fireLight = new THREE.PointLight(0xff6a1a, 0, 6, 2); fireLight.position.set(0, 1.9, 0.4); scene.add(fireLight);
+
+  /* ── turntable ── */
+  var spin = new THREE.Group(); scene.add(spin);
+  var roller = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.06, 12, 48), new THREE.MeshStandardMaterial({ color: col('#2b2724'), roughness: .5, metalness: .1 })); roller.rotation.x = Math.PI / 2; roller.position.y = 0.06; scene.add(roller);
+  var tray = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.07, 96),
+    new THREE.MeshPhysicalMaterial({ color: col('#e6efe9'), roughness: .04, metalness: 0, transmission: .92, ior: 1.5, envMapIntensity: 1.2 }));
+  tray.position.y = 0.135; tray.receiveShadow = true; spin.add(tray);
+  var prof = [new THREE.Vector2(0, 0), new THREE.Vector2(1.05, 0), new THREE.Vector2(1.25, 0.04), new THREE.Vector2(1.55, 0.17), new THREE.Vector2(1.62, 0.21), new THREE.Vector2(1.58, 0.23), new THREE.Vector2(1.5, 0.19), new THREE.Vector2(1.22, 0.08), new THREE.Vector2(1.0, 0.05), new THREE.Vector2(0, 0.05)];
+  var dishMat = new THREE.MeshPhysicalMaterial({ map: dishMap, roughness: .18, metalness: 0, clearcoat: .6, clearcoatRoughness: .15, envMapIntensity: .9 });
+  var dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 128), dishMat); dish.position.y = 0.17; dish.castShadow = true; dish.receiveShadow = true; spin.add(dish);
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.012, 8, 128), new THREE.MeshStandardMaterial({ color: col('#2d5f9a'), roughness: .3 })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.27; spin.add(ring);
+
+  /* geometry helpers: organic jitter */
+  function jitter(geo, amt, scale, radialOnly){ var p = geo.attributes.position, v = new THREE.Vector3();
+    for (var i = 0; i < p.count; i++){ v.set(p.getX(i), p.getY(i), p.getZ(i)); var n = NZ(v.x * scale + 3, v.z * scale + (radialOnly ? 0 : v.y * scale), 3) - .5;
+      var r = Math.hypot(v.x, v.z); if (r > 1e-4){ var f = 1 + n * amt; p.setX(i, v.x * f); p.setZ(i, v.z * f); } if (!radialOnly) p.setY(i, v.y + n * amt * .5); }
+    geo.computeVertexNormals(); return geo; }
+
+  /* ══ FOOD ══ shared helpers */
+  function roundBox(w, h, d, r, seg){ /* sphere blended toward a box → soft-edged block */
+    var g = new THREE.SphereGeometry(1, seg || 48, (seg || 48) / 2), gp = g.attributes.position;
+    for (var i = 0; i < gp.count; i++){ var x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) || 1;
+      gp.setX(i, (x * (1 - r) + x / m * r) * w / 2); gp.setY(i, (y * (1 - r) + y / m * r) * h / 2); gp.setZ(i, (z * (1 - r) + z / m * r) * d / 2); }
+    g.computeVertexNormals(); return g; }
+  function mesh(geo, material, x, y, z, parent){ var m = new THREE.Mesh(geo, material); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; }
+
+  /* ── 1 · Mikrowellen-Reis: plastic tray with a mound of rice ── */
+  var rice = new THREE.Group(); rice.position.y = 0.225; spin.add(rice);
+  var trayMat = new THREE.MeshPhysicalMaterial({ color: col('#e9ebe6'), roughness: .35, clearcoat: .4, clearcoatRoughness: .3 });
+  var trayInner = new THREE.MeshStandardMaterial({ color: col('#d9dbd6'), roughness: .5 });
+  mesh(new THREE.BoxGeometry(2.3, 0.06, 1.65), trayMat, 0, 0.03, 0, rice);
+  mesh(new THREE.BoxGeometry(2.3, 0.36, 0.07), trayMat, 0, 0.18, 0.79, rice); mesh(new THREE.BoxGeometry(2.3, 0.36, 0.07), trayMat, 0, 0.18, -0.79, rice);
+  mesh(new THREE.BoxGeometry(0.07, 0.36, 1.65), trayMat, 1.115, 0.18, 0, rice); mesh(new THREE.BoxGeometry(0.07, 0.36, 1.65), trayMat, -1.115, 0.18, 0, rice);
+  mesh(new THREE.BoxGeometry(2.5, 0.04, 0.12), trayMat, 0, 0.36, 0.865, rice); mesh(new THREE.BoxGeometry(2.5, 0.04, 0.12), trayMat, 0, 0.36, -0.865, rice);
+  mesh(new THREE.BoxGeometry(0.12, 0.04, 1.85), trayMat, 1.19, 0.36, 0, rice); mesh(new THREE.BoxGeometry(0.12, 0.04, 1.85), trayMat, -1.19, 0.36, 0, rice); /* rim frame */
+  mesh(new THREE.BoxGeometry(2.16, 0.02, 1.5), trayInner, 0, 0.07, 0, rice);
+  var riceMap = tex(256, function(u, v){ var base = mix3([244, 240, 228], [222, 216, 200], F(u, v, 8, 3)); var gx = (u * 14) % 1 - .5, gy = ((v * 9) + Math.floor(u * 14) * .5) % 1 - .5; var e = Math.hypot(gx * 1.0, gy * 2.4); if (e < .38) base = mix3(base, [252, 250, 242], .6); if (e > .38 && e < .46) base = mix3(base, [200, 194, 178], .5); return base; }, true, 2, 2);
+  var riceBump = tex(128, function(u, v){ var gx = (u * 14) % 1 - .5, gy = ((v * 9) + Math.floor(u * 14) * .5) % 1 - .5; return grey(Math.hypot(gx, gy * 2.4) < .38 ? 200 : 90); }, false, 2, 2);
+  var riceMat = new THREE.MeshStandardMaterial({ map: riceMap, bumpMap: riceBump, bumpScale: .02, roughness: .7 });
+  var moundG = new THREE.SphereGeometry(1, 56, 28); jitter(moundG, .12, 3, true); var mgp = moundG.attributes.position; for (var ri = 0; ri < mgp.count; ri++){ var ry = mgp.getY(ri); if (ry < 0) mgp.setY(ri, ry * 0.05); } moundG.computeVertexNormals();
+  var mound = mesh(moundG, riceMat, 0, 0.1, 0, rice); mound.scale.set(1.02, 0.62, 0.72);
+  var grainG = new THREE.SphereGeometry(0.05, 8, 6);
+  for (var gi = 0; gi < 40; gi++){ var ga = rand() * 6.28, gr = Math.pow(rand(), .6) * 0.95; var gm = mesh(grainG, riceMat, Math.cos(ga) * gr, 0.1 + 0.62 * Math.sqrt(Math.max(0, 1 - gr * gr)) + 0.02, Math.sin(ga) * gr * 0.72, rice); gm.scale.set(1.7, 0.7, 0.8); gm.rotation.set(rand() * 3, rand() * 3, rand() * 3); }
+
+  /* ── 2 · Instant-Ramen: paper cup, broth, floating noodles, scallions, peeled lid ── */
+  var ramen = new THREE.Group(); ramen.position.y = 0.225; ramen.visible = false; spin.add(ramen);
+  var cupMap = tex(256, function(u, v){ var base = mix3([246, 242, 232], [232, 226, 212], F(u, v, 6, 2)); if (v > .12 && v < .3) base = mix3([196, 40, 36], [170, 30, 28], F(u, v, 10, 2)); if (v > .3 && v < .33) base = [228, 190, 70]; if (v > .62 && v < .66) base = [196, 40, 36]; var dot = Math.hypot((u * 12) % 1 - .5, ((v - .4) * 12) % 1 - .5); if (v > .36 && v < .58 && dot < .16) base = [196, 40, 36]; return base; }, true);
+  var cupMat = new THREE.MeshStandardMaterial({ map: cupMap, roughness: .85, side: THREE.DoubleSide });
+  var cup = mesh(new THREE.CylinderGeometry(0.9, 0.6, 0.95, 48, 1, true), cupMat, 0, 0.475, 0, ramen);
+  mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 48), cupMat, 0, 0.02, 0, ramen);
+  var brothMap = tex(128, function(u, v){ var base = mix3([196, 118, 40], [160, 84, 26], F(u, v, 5, 3)); if (F(u, v, 22, 2) > .7) base = mix3(base, [236, 176, 70], .7); return base; }, true);
+  var brothMat = new THREE.MeshPhysicalMaterial({ map: brothMap, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
+  var broth = mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.04, 48), brothMat, 0, 0.8, 0, ramen);
+  var rNoodleMap = tex(64, function(u, v){ return mix3([240, 210, 120], [222, 186, 92], F(u, v, 4, 2)); }, true);
+  var rNoodleMat = new THREE.MeshPhysicalMaterial({ map: rNoodleMap, roughness: .45, clearcoat: .3 });
+  var rStrands = [];
+  for (var rn = 0; rn < 16; rn++){ var rp = [], ra = rand() * 6.28, rr0 = rand() * 0.45, rx = Math.cos(ra) * rr0, rz = Math.sin(ra) * rr0, rang = rand() * 6.28;
+    for (var rsg = 0; rsg < 6; rsg++){ rp.push(new THREE.Vector3(rx, 0.83 + 0.025 * Math.sin(rsg * 1.7 + rn), rz)); rang += (rand() - .5) * 1.8; rx += Math.cos(rang) * 0.2; rz += Math.sin(rang) * 0.2; var rrr = Math.hypot(rx, rz); if (rrr > 0.74){ rx *= 0.74 / rrr; rz *= 0.74 / rrr; rang += 2; } }
+    var rsm = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp), 24, 0.032, 7, false), rNoodleMat, 0, 0, 0, ramen); rsm.userData = { ph: rand() * 6.28 }; rStrands.push(rsm); }
+  var scallionMat = new THREE.MeshStandardMaterial({ color: col('#5f9a35'), roughness: .6 });
+  for (var sc0 = 0; sc0 < 9; sc0++){ var sa = rand() * 6.28, sr = rand() * 0.55; var sm2 = mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 16), scallionMat, Math.cos(sa) * sr * 1.3, 0.85, Math.sin(sa) * sr * 1.3, ramen); sm2.rotation.x = Math.PI / 2 + (rand() - .5) * .6; sm2.rotation.z = rand(); }
+  var lidMat = new THREE.MeshStandardMaterial({ map: cupMap, roughness: .7, metalness: .25, side: THREE.DoubleSide });
+  var lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.96, -0.9); lidPivot.rotation.y = 0.5; ramen.add(lidPivot);
+  var lid = mesh(new THREE.CylinderGeometry(0.94, 0.94, 0.02, 48), lidMat, 0, 0, 0.9, lidPivot); lidPivot.rotation.x = -1.25;
+  var rBubbles = [], rBubMat = new THREE.MeshPhysicalMaterial({ color: col('#d8894a'), roughness: .15, clearcoat: .9 });
+  for (var rb = 0; rb < 10; rb++){ var rbm = mesh(new THREE.SphereGeometry(0.045, 10, 8), rBubMat, 0, 0, 0, ramen); var rba = rand() * 6.28, rbr = rand() * 0.55; rbm.userData = { x: Math.cos(rba) * rbr, z: Math.sin(rba) * rbr, ph: rand(), sp: 0.6 + rand() * 0.9 }; rbm.visible = false; rBubbles.push(rbm); }
+
+  /* ── 3 · Marshmallows: they puff up with heat, toast, then collapse ── */
+  var mallow = new THREE.Group(); mallow.position.y = 0.225; mallow.visible = false; spin.add(mallow);
+  var mallowMap = tex(128, function(u, v){ var base = mix3([252, 250, 246], [240, 236, 228], F(u, v, 6, 3)); if (F(u, v, 30, 2) > .72) base = [255, 255, 252]; return base; }, true);
+  var mallowMat = new THREE.MeshStandardMaterial({ map: mallowMap, roughness: .95 });
+  var mallows = [];
+  function mallowGeo(){ var g = new THREE.CylinderGeometry(0.31, 0.31, 0.5, 32, 6), gp = g.attributes.position; for (var i = 0; i < gp.count; i++){ var x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), r = Math.hypot(x, z); var edge = Math.max(0, Math.abs(y) - 0.17) / 0.08; var f = r > 1e-4 ? (1 - 0.32 * edge * edge) : 1; gp.setX(i, x * f); gp.setZ(i, z * f); } jitter(g, .02, 4, true); return g; }
+  var mallowPos = [[-0.62, 0.25, 0.15, 0], [0.12, 0.25, -0.32, 0.3], [0.7, 0.25, 0.3, -0.2], [0.25, 0.68, 0.05, 0.5]];
+  for (var mw = 0; mw < 4; mw++){ var mm = mesh(mallowGeo(), mallowMat, mallowPos[mw][0], mallowPos[mw][1], mallowPos[mw][2], mallow); mm.rotation.y = mallowPos[mw][3]; if (mw === 3){ mm.rotation.z = 1.5; mm.rotation.x = 0.4; } mm.userData = { base: mallowPos[mw].slice(), stag: mw * 0.06 }; mallows.push(mm); }
+
+  /* ── 4 · Tiefkühl-Lasagne: black tray, layered block, frost that melts away ── */
+  var lasagna = new THREE.Group(); lasagna.position.y = 0.225; lasagna.visible = false; spin.add(lasagna);
+  var blackTray = new THREE.MeshStandardMaterial({ color: col('#1c1a18'), roughness: .5, metalness: .1 });
+  mesh(new THREE.BoxGeometry(2.3, 0.06, 1.65), blackTray, 0, 0.03, 0, lasagna);
+  mesh(new THREE.BoxGeometry(2.3, 0.46, 0.07), blackTray, 0, 0.23, 0.79, lasagna); mesh(new THREE.BoxGeometry(2.3, 0.46, 0.07), blackTray, 0, 0.23, -0.79, lasagna);
+  mesh(new THREE.BoxGeometry(0.07, 0.46, 1.65), blackTray, 1.115, 0.23, 0, lasagna); mesh(new THREE.BoxGeometry(0.07, 0.46, 1.65), blackTray, -1.115, 0.23, 0, lasagna);
+  mesh(new THREE.BoxGeometry(2.5, 0.04, 0.12), blackTray, 0, 0.46, 0.865, lasagna); mesh(new THREE.BoxGeometry(2.5, 0.04, 0.12), blackTray, 0, 0.46, -0.865, lasagna);
+  mesh(new THREE.BoxGeometry(0.12, 0.04, 1.85), blackTray, 1.19, 0.46, 0, lasagna); mesh(new THREE.BoxGeometry(0.12, 0.04, 1.85), blackTray, -1.19, 0.46, 0, lasagna);
+  var lasSideMap = tex(128, function(u, v){ var L = [[232, 196, 122], [138, 58, 34], [241, 230, 200], [232, 196, 122], [138, 58, 34], [241, 230, 200], [232, 196, 122], [150, 70, 40]]; var idx = Math.min(7, Math.floor(v * 8)); var base = L[idx]; return mix3(base, [80, 40, 20], .25 * F(u, v, 12, 2)); }, true);
+  var lasTopMap = tex(256, function(u, v){ var base = mix3([238, 194, 96], [222, 170, 72], F(u, v, 8, 3)); var sauce = F(u, v, 5, 3); if (sauce < .42) base = mix3(base, [150, 44, 26], Math.min(1, (0.42 - sauce) * 7)); var br = F(u, v, 12, 2); if (br > .62) base = mix3(base, [120, 62, 22], Math.min(1, (br - .62) * 3)); return base; }, true);
+  var lasTopBump = tex(128, function(u, v){ return grey(100 + 110 * F(u, v, 18, 3)); });
+  var lasSideMat = new THREE.MeshStandardMaterial({ map: lasSideMap, roughness: .8 });
+  var lasTopMat = new THREE.MeshPhysicalMaterial({ map: lasTopMap, bumpMap: lasTopBump, bumpScale: .03, roughness: .45, clearcoat: .25, clearcoatRoughness: .5 });
+  var lasBlock = mesh(new THREE.BoxGeometry(2.1, 0.6, 1.45), [lasSideMat, lasSideMat, lasTopMat, lasSideMat, lasSideMat, lasSideMat], 0, 0.36, 0, lasagna);
+  var frostMap = tex(128, function(u, v){ var n = F(u, v, 10, 3); return grey(150 + 105 * Math.max(0, n - .45) * 2); });
+  var frostMat = new THREE.MeshStandardMaterial({ color: col('#f4f7fa'), alphaMap: frostMap, transparent: true, opacity: 1, roughness: 1, depthWrite: false });
+  var frost = mesh(new THREE.BoxGeometry(2.14, 0.64, 1.49), frostMat, 0, 0.37, 0, lasagna); frost.castShadow = false;
+
+  /* ── 5 · Tortilla-Wraps: two rolled wraps with visible filling at the ends ── */
+  var wraps = new THREE.Group(); wraps.position.y = 0.225; wraps.visible = false; spin.add(wraps);
+  var wrapMap = tex(256, function(u, v){ var base = mix3([238, 216, 168], [220, 192, 136], F(u, v, 6, 3)); var sp = F(u, v, 9, 2); if (sp > .64) base = mix3(base, [150, 92, 40], Math.min(1, (sp - .64) * 4)); if (F(u, v, 40, 2) > .76) base = mix3(base, [252, 240, 210], .5); return base; }, true);
+  var wrapBump = tex(128, function(u, v){ return grey(110 + 90 * F(u, v, 14, 3)); });
+  var wrapMat = new THREE.MeshStandardMaterial({ map: wrapMap, bumpMap: wrapBump, bumpScale: .02, roughness: .8 });
+  var fillMap = tex(128, function(u, v){ var dx = u - .5, dy = v - .5, r = Math.hypot(dx, dy) * 2, a = Math.atan2(dy, dx); var sw = (a * 3 + r * 14) % 6.283; var base = sw < 2.1 ? [104, 160, 60] : sw < 4.2 ? [200, 60, 40] : [244, 236, 214]; if (F(u, v, 12, 2) > .68) base = mix3(base, [246, 208, 96], .6); if (r > .88) base = [232, 206, 156]; return base; }, true);
+  var fillMat = new THREE.MeshStandardMaterial({ map: fillMap, roughness: .7 });
+  function wrap(x, y, z, roty, rotz){ var g = new THREE.CylinderGeometry(0.3, 0.3, 2.0, 40, 1); jitter(g, .03, 3, true); var w = mesh(g, [wrapMat, fillMat, fillMat], x, y, z, wraps); w.rotation.set(0, roty, Math.PI / 2 + (rotz || 0)); w.rotation.order = 'YZX'; return w; }
+  wrap(-0.15, 0.3, 0.25, 0.35); wrap(0.2, 0.62, -0.2, -0.55, 0.04);
+  var leafMat = new THREE.MeshStandardMaterial({ color: col('#6fae3f'), roughness: .6, side: THREE.DoubleSide });
+  for (var lf = 0; lf < 6; lf++){ var leaf = mesh(new THREE.PlaneGeometry(0.22, 0.14), leafMat, (rand() - .5) * 2.2, 0.08 + rand() * 0.1, (rand() - .5) * 1.2, wraps); leaf.rotation.set(-1.2 + rand() * .6, rand() * 3, 0); }
+
+  /* ── ash pile + embers ── */
+  var ashGeo = new THREE.SphereGeometry(1, 64, 32); jitter(ashGeo, .22, 3, true); var ap = ashGeo.attributes.position;
+  for (var av = 0; av < ap.count; av++){ var ay = ap.getY(av); if (ay < 0) ap.setY(av, ay * 0.1); else ap.setY(av, ay * (0.85 + 0.3 * NZ(ap.getX(av) * 4, ap.getZ(av) * 4, 2))); } ashGeo.computeVertexNormals();
+  var ashMat = new THREE.MeshStandardMaterial({ map: ashMap, bumpMap: ashBump, bumpScale: .06, roughness: 1, emissive: col('#ff4e0a'), emissiveMap: ashEmis, emissiveIntensity: 0 });
+  var ash = new THREE.Mesh(ashGeo, ashMat); ash.position.y = 0.245; ash.castShadow = true; ash.receiveShadow = true; ash.visible = false; spin.add(ash);
+  var embers = [], emberGeo = new THREE.SphereGeometry(0.06, 10, 8);
+  for (var ee = 0; ee < 18; ee++){ var em = new THREE.Mesh(emberGeo, new THREE.MeshStandardMaterial({ color: col('#241612'), roughness: 1, emissive: col('#ff7a1e'), emissiveIntensity: 0 }));
+    var ea = rand() * Math.PI * 2, er = rand() * 0.85; em.userData = { ph: rand() * 6.28, sp: 3 + rand() * 4, ex: Math.cos(ea) * er, ez: Math.sin(ea) * er }; em.scale.set(1 + rand(), 0.6, 1 + rand()); em.visible = false; spin.add(em); embers.push(em); }
+  var FOOD = [ { g: rice, fireY: 0.75, smokeY: 0.9, ashR: 1.2, ashH: 0.3 }, { g: ramen, fireY: 1.05, smokeY: 1.2, ashR: 0.95, ashH: 0.35 }, { g: mallow, fireY: 0.7, smokeY: 0.85, ashR: 1.1, ashH: 0.28 }, { g: lasagna, fireY: 0.78, smokeY: 0.95, ashR: 1.25, ashH: 0.3 }, { g: wraps, fireY: 0.75, smokeY: 0.9, ashR: 1.2, ashH: 0.28 } ];
+
+  /* ── smoke + fire sprites ── */
+  var puffs = [];
+  for (var p = 0; p < 16; p++){ var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0x6e6864, transparent: true, opacity: 0, depthWrite: false, rotation: rand() * 6.28 }));
+    sp.userData = { ph: p / 16, x: (rand() - .5) * 1.0, z: (rand() - .5) * 0.7, sp: 0.14 + rand() * 0.1, rot: (rand() - .5) * .6 }; scene.add(sp); puffs.push(sp); }
+  var flames = [];
+  for (var q = 0; q < 26; q++){ var fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    var ang = rand() * Math.PI * 2, rad = rand() * 0.75; fl.userData = { ph: rand(), x: Math.cos(ang) * rad, z: Math.sin(ang) * rad, sp: 0.9 + rand() * 0.6, w: 0.3 + rand() * 0.3 }; scene.add(fl); flames.push(fl); }
+
+  /* burn tints applied on top of the maps */
+  var tmp = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), t = 0, prev = performance.now(), reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tint(m, dark, f){ m.color.copy(WHITE).lerp(tmp.copy(col(dark)), f); }
+
+  function frame(now){
+    var dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
+    var live = S.isLive(), d = S.P.drive;
+    if (live && !reduce) spin.rotation.y += dt * 0.5;
+
+    /* 0–15 fresh · 15–50 smoke · 50–85 flames · from 85 the food IS ash (hard cut) · 95–100 embers glow */
+    var ashOn = d >= 0.85, burn = smooth(0.05, 0.8, d), glow = smooth(0.95, 1.0, d);
+    var smoke = ashOn ? 0.35 : smooth(0.15, 0.55, d) * (1 - 0.45 * smooth(0.6, 0.85, d));
+    var fire = ashOn ? 0.18 : smooth(0.5, 0.78, d);
+    var m = S.getMode(), FD = FOOD[m] || FOOD[0];
+    rice.visible = !ashOn && m === 0; ramen.visible = !ashOn && m === 1; mallow.visible = !ashOn && m === 2; lasagna.visible = !ashOn && m === 3; wraps.visible = !ashOn && m === 4;
+    var heat = S.heat ? S.heat() : 0.5, dEff = d * (0.55 + 0.45 * heat), hot = smooth(0.08, 0.55, dEff), boil = smooth(0.3, 0.7, dEff);
+    if (m === 0){ tint(riceMat, '#1e1006', burn); tint(trayMat, '#2a2018', burn * .6); riceMat.roughness = .7 - .25 * hot; }
+    if (m === 1){
+      tint(cupMat, '#1e1006', burn * .85); tint(lidMat, '#1e1006', burn * .85); tint(brothMat, '#160804', burn); tint(rNoodleMat, '#1c0f06', burn); brothMat.roughness = .12 + .3 * burn;
+      for (var si = 0; si < rStrands.length; si++){ rStrands[si].position.y = boil * 0.012 * Math.sin(t * 6 + rStrands[si].userData.ph); }
+      for (var bi2 = 0; bi2 < rBubbles.length; bi2++){ var B = rBubbles[bi2], bu = B.userData, bp = (t * bu.sp + bu.ph) % 1; B.visible = boil > 0.02 && bp < 0.7;
+        var bs = boil * (0.4 + bp) * (bp < 0.6 ? 1 : (0.7 - bp) / 0.1); B.scale.set(bs, bs, bs); B.position.set(bu.x * 1.25, 0.83 + bp * 0.05, bu.z * 1.25); }
+    }
+    if (m === 2){
+      /* thermal: marshmallows swell with heat (staggered), toast, then sag when burnt */
+      for (var mi2 = 0; mi2 < mallows.length; mi2++){ var M2 = mallows[mi2], mu = M2.userData, puff = smooth(0.08 + mu.stag, 0.55 + mu.stag, dEff), sag = smooth(0.62, 0.85, d);
+        var sx = 1 + 1.25 * puff - 0.7 * sag, sy = 1 + 1.0 * puff - 0.85 * sag; M2.scale.set(sx, Math.max(0.25, sy), sx);
+        M2.position.y = mu.base[1] * sy + (mi2 === 3 ? 0.45 * (sx - 1) : 0); }
+      mallowMat.color.copy(WHITE).lerp(tmp.copy(col('#c48a4a')), smooth(0.35, 0.65, d)).lerp(tmp.copy(col('#140a05')), smooth(0.6, 0.85, d)); mallowMat.roughness = .95 - .4 * hot;
+    }
+    if (m === 3){
+      frostMat.opacity = 1 - smooth(0.04, 0.32, dEff); lasTopMat.clearcoat = .25 + .6 * hot; lasTopMat.roughness = .45 - .25 * hot;
+      tint(lasTopMat, '#1a0c04', burn); tint(lasSideMat, '#1a0c04', burn * .8); lasBlock.scale.y = 1 + 0.08 * boil * (0.5 + 0.5 * Math.sin(t * 4.2));
+    }
+    if (m === 4){ tint(wrapMat, '#1c0f06', burn); tint(fillMat, '#1c0f06', burn * .8); leafMat.color.copy(col('#6fae3f')).lerp(tmp.copy(col('#1b2410')), burn); }
+    ash.visible = ashOn; ash.scale.set(FD.ashR, FD.ashH, FD.ashR);
+    var flick = 0.7 + 0.3 * Math.sin(t * 9.3) * Math.sin(t * 4.1);
+    ashMat.emissiveIntensity = live ? (0.35 + 2.6 * glow * flick) : 0;
+    for (var ei = 0; ei < embers.length; ei++){ var E = embers[ei], eu = E.userData; E.visible = ashOn;
+      E.position.set(eu.ex * FD.ashR, 0.245 + FD.ashH * 0.75 * (1 - (eu.ex * eu.ex + eu.ez * eu.ez) * 0.6), eu.ez * FD.ashR);
+      E.material.emissiveIntensity = live ? (0.6 + 4.0 * glow * (0.55 + 0.45 * Math.sin(t * eu.sp + eu.ph))) : 0.05; }
+
+    var target = live ? 2.2 + 0.1 * Math.sin(t * 17) * Math.sin(t * 3.3) : 0.2;
+    lamp.intensity += (target - lamp.intensity) * Math.min(1, dt * 6);
+    grille.material.color.copy(col(live ? '#ffffff' : '#332a1e')); amb.intensity = live ? .55 : .3;
+    fireLight.intensity = live ? fire * (2.4 + 0.9 * Math.sin(t * 23) * Math.sin(t * 7.1)) + glow * 1.6 * flick : 0;
+    fireLight.position.y = ashOn ? 0.9 : FD.fireY + 0.5;
+
+    var sm = live ? smoke : 0;
+    for (var i = 0; i < puffs.length; i++){ var u = puffs[i], ud = u.userData, pr = (t * ud.sp + ud.ph) % 1;
+      u.position.set(ud.x + Math.sin(t * 0.8 + i) * 0.3 * pr, (ashOn ? 0.3 + FD.ashH : FD.smokeY) + pr * 1.8, ud.z); var sc = 0.35 + pr * 1.3 + fire * 0.4; u.scale.set(sc, sc, 1);
+      u.material.rotation += dt * ud.rot; u.material.opacity = sm * (1 - pr) * pr * 4 * 0.6 * (0.6 + 0.4 * (1 - pr)); u.material.color.setHex(fire > 0.3 ? 0x1e1b1a : 0x4a4644); }
+    var fi = live ? fire : 0;
+    for (var j = 0; j < flames.length; j++){ var Fm = flames[j], fd = Fm.userData, fp = (t * fd.sp + fd.ph) % 1;
+      var fy = ashOn ? 0.3 + FD.ashH : FD.fireY;
+      Fm.position.set(fd.x + Math.sin(t * 9 + j) * 0.05, fy + fp * (0.9 + fi * 0.6), fd.z); var w = fd.w * (1 - fp * 0.7) * (0.8 + fi * 0.9); Fm.scale.set(w, w * (1.4 + fp), 1);
+      Fm.material.opacity = fi * (1 - fp) * (0.55 + 0.45 * Math.sin(t * 31 + j * 1.7)); }
+
+    renderer.render(scene, camera); requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function fallback2D(cv, S){
+    var c = cv.getContext('2d'), w = cv.width = 1000, h = cv.height = 680, last = performance.now(), t0 = 0;
+    function mixc(a, b, f){ var A = a.match(/\w\w/g).map(function(x){ return parseInt(x, 16); }), B = b.match(/\w\w/g).map(function(x){ return parseInt(x, 16); }); return 'rgb(' + A.map(function(v, i){ return Math.round(v + (B[i] - v) * f); }).join(',') + ')'; }
+    function f(now){ var dt = Math.min(.05, (now - last) / 1000); last = now; t0 += dt; c.clearRect(0, 0, w, h);
+      var d = S.P.drive, burn = Math.min(1, d * 1.1), cy = h * .7, cx = w / 2;
+      c.fillStyle = '#e9e5db'; c.beginPath(); c.ellipse(cx, cy + 6, 250, 62, 0, 0, 6.2832); c.fill();
+      c.fillStyle = '#f4f1ea'; c.beginPath(); c.ellipse(cx, cy, 200, 48, 0, 0, 6.2832); c.fill();
+      if (d >= 0.85){ c.fillStyle = '#5b5651'; c.beginPath(); c.ellipse(cx, cy - 10, 150, 40, 0, 0, 6.2832); c.fill(); }
+      else { function layer(rx, ry, yy, hh, a, b){ c.fillStyle = mixc(a, b, burn); c.beginPath(); c.ellipse(cx, yy, rx, ry, 0, 0, 6.2832); c.fill(); c.fillRect(cx - rx, yy - hh, rx * 2, hh); c.beginPath(); c.ellipse(cx, yy - hh, rx, ry, 0, 0, 6.2832); c.fill(); }
+        layer(120, 34, cy - 6, 34, 'd99a4a', '1b0d05'); layer(128, 36, cy - 44, 24, '5a321f', '0e0603'); layer(136, 38, cy - 70, 6, 'f3b52c', '4a2806'); layer(142, 39, cy - 78, 10, '78b246', '22300f');
+        c.fillStyle = mixc('d99a4a', '1b0d05', burn); c.beginPath(); c.ellipse(cx, cy - 92, 124, 78, 0, Math.PI, 0); c.fill(); }
+      requestAnimationFrame(f); }
+    requestAnimationFrame(f);
+  }
+};
+if (window.THREE) window.__startCavity(); else setTimeout(function(){ window.__startCavity(); }, 4000);
+</script>
