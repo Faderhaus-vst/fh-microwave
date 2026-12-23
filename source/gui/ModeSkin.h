@@ -34,7 +34,7 @@ struct ModeSkin
     Knob        knobs[3];
 };
 
-extern const ModeSkin modes[5];
+extern const ModeSkin modes[6];
 
 /** Zweite VFD-Zeile: Schalterstellung, Pre-Gain und der wichtigste Wert. */
 juce::String vfdStatus (int mode, bool flipRight, double preGainDb,

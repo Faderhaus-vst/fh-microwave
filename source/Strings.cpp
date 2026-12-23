@@ -29,9 +29,13 @@ const pb::i18n::Table& pb::i18n::pluginStrings()
         { "param.boLowCut",      "Low Cut",    "Low Cut" },
         { "param.boCrush",       "Crush",      "Crush" },
         { "param.boCurve",       "Curve",      "Kurve" },
+        { "param.wfFold",        "Fold",       "Fold" },
+        { "param.wfSquash",      "Squash",     "Squash" },
+        { "param.wfKick",        "Kick",       "Kick" },
+        { "param.wfShape",       "Shape",      "Form" },
 
         // Gerät
-        { "label.mode",          "MODE {0} / 5",     "MODUS {0} / 5" },
+        { "label.mode",          "MODE {0} / 6",     "MODUS {0} / 6" },
         { "title.prevMode",      "Previous mode",    "Vorheriger Modus" },
         { "title.nextMode",      "Next mode",        "Nächster Modus" },
         { "title.switch",        "Switch",           "Schalter" },
@@ -53,6 +57,12 @@ const pb::i18n::Table& pb::i18n::pluginStrings()
         { "Spannungsabfall",     "Brownout",         "Spannungsabfall" },
         { "Sicherung raus",      "Blown Fuse",       "Sicherung raus" },
         { "Kurzschluss",         "Short Circuit",    "Kurzschluss" },
+        { "Backpapier",          "Baking Paper",     "Backpapier" },
+        { "Popcorn",             "Popcorn",          "Popcorn" },
+        { "Alufolie",            "Tin Foil",         "Alufolie" },
+        { "Kartoffelstampfer",   "Potato Masher",    "Kartoffelstampfer" },
+        { "Essigsaeure",         "Vinegar",          "Essigsäure" },
+        { "Rauchmelder",         "Smoke Alarm",      "Rauchmelder" },
 
         // Werks-Presets: Kurzname im Display (Nummer des Presets), höchstens 11 Zeichen
         { "display.01",          "DEFROST",          "AUFTAUEN" },
@@ -70,6 +80,12 @@ const pb::i18n::Table& pb::i18n::pluginStrings()
         { "display.13",          "BROWNOUT",         "SPANNUNG" },
         { "display.14",          "BLOWN FUSE",       "SICHERUNG" },
         { "display.15",          "SHORTED",          "KURZSCHLUSS" },
+        { "display.16",          "BAKE PAPER",       "BACKPAPIER" },
+        { "display.17",          "POPCORN",          "POPCORN" },
+        { "display.18",          "TIN FOIL",         "ALUFOLIE" },
+        { "display.19",          "MASHER",           "STAMPFER" },
+        { "display.20",          "VINEGAR",          "ESSIG" },
+        { "display.21",          "SMOKE ALARM",      "RAUCHMELDER" },
     };
     return table;
 }

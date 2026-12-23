@@ -8,6 +8,7 @@
 #include "dsp/FlEmulation.h"
 #include "dsp/ToneStack.h"
 #include "Presets.h"
+#include "modes/WavefoldMode.h"
 #include "ReferenceCases.h"
 
 #include <cmath>
@@ -1272,7 +1273,7 @@ int main()
                    stepSwitch, "", stepQuiet * 1.5);
         }
 
-        // Rundgang durch alle fuenf Modi: nichts knackt, Latenz bleibt stehen.
+        // Rundgang durch alle Modi: nichts knackt, Latenz bleibt stehen.
         {
             DistortionEngine engine;
             engine.prepare (sampleRate, blockSize, numChannels);
@@ -1287,7 +1288,7 @@ int main()
             out.makeCopyOf (makeSine (0.6f, 220.0));
 
             juce::AudioBuffer<float> scratch (numChannels, blockSize);
-            const int step = 8192;
+            const int step = 7680;                       // 15 Bloecke, 6 Modi passen in 1 s
             bool latencyHeld = true;
 
             for (int start = 0; start < numFrames; start += blockSize)
@@ -1312,9 +1313,159 @@ int main()
                     out.copyFrom (ch, start, view, ch, 0, n);
             }
 
-            std::printf ("      Rundgang durch alle fuenf Modi bei Latenz %d\n", latency);
+            std::printf ("      Rundgang durch alle %d Modi bei Latenz %d\n", numModes, latency);
             check (latencyHeld, "Latenz ueber alle Wechsel konstant", latencyHeld ? 0.0 : 1.0, "", 0.0);
             check (isFinite (out), "Rundgang ohne NaN", 0.0, "", 0.0);
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // (o) Modus 6 · Wavefold
+    // -----------------------------------------------------------------------
+    {
+        std::printf ("\n(o) Wavefold\n");
+
+        auto wfParams = [] (float preDb, float fold, float squash, float kick, int shape)
+        {
+            ModeParams p;
+            p.mode = (int) Mode::wavefold;
+            p.preGainDb = preDb;
+            p.wfFold = fold;  p.wfSquash = squash;  p.wfKick = kick;  p.wfShape = shape;
+            return p;
+        };
+
+        const int from = 16384, count = 24000;          // eingeschwungen, ganze Perioden
+
+        // Kennlinien
+        {
+            double identity = 0.0;
+            for (float u = -1.0f; u <= 1.0f; u += 0.01f)
+                identity = juce::jmax (identity, (double) std::abs (WavefoldMode::foldTriangle (u) - u));
+
+            check (identity < 1.0e-5, "Tri: bis zur Kante unveraendert", identity, "", 1.0e-5);
+
+            const double turned = WavefoldMode::foldTriangle (1.5f);
+            check (std::abs (turned - 0.5) < 1.0e-5, "Tri: 1.5 klappt auf 0.5 zurueck", turned, "", 0.5);
+
+            const double through = WavefoldMode::foldTriangle (3.0f);
+            check (std::abs (through + 1.0) < 1.0e-5, "Tri: 3.0 landet auf der Gegenkante", through, "", -1.0);
+        }
+
+        // Fold bringt Obertoene, Tri mehr als Sine in der Hoehe
+        {
+            const auto in = makeSine (0.5f, 1000.0);
+            const auto dry  = runEngine (in, wfParams (0.0f, 0.0f, 0.0f, 0.0f, 1));
+            const auto sine = runEngine (in, wfParams (12.0f, 0.5f, 0.0f, 0.0f, 0));
+            const auto tri  = runEngine (in, wfParams (12.0f, 0.5f, 0.0f, 0.0f, 1));
+
+            const auto thdDry  = thdPercent (dry.output,  0, 1000.0, from, count, sampleRate);
+            const auto thdSine = thdPercent (sine.output, 0, 1000.0, from, count, sampleRate);
+            const auto thdTri  = thdPercent (tri.output,  0, 1000.0, from, count, sampleRate);
+            const auto h2      = toneAmplitude (tri.output, 0, 2000.0, from, count, sampleRate);
+
+            std::printf ("      1 kHz @ -6 dBFS: Fold 0 %% THD %.3f %%,  +12 dB / Fold 50 %%: Sine %.0f %%, Tri %.0f %%\n",
+                         thdDry, thdSine, thdTri);
+            check (thdDry < 0.1, "Fold 0 % und Pre-Gain 0 verzerren nicht", thdDry, "%", 0.1);
+            check (juce::jmin (thdSine, thdTri) > 50.0, "Fold 50 % faltet deutlich", juce::jmin (thdSine, thdTri), "%", 50.0);
+            const auto h2Dry = toneAmplitude (dry.output, 0, 2000.0, from, count, sampleRate);
+            check (h2Dry < 1.0e-3, "Fold 0 % ist symmetrisch", h2Dry, "", 1.0e-3);
+            check (h2 > 1.0e-2, "Fold 50 % faltet schief (2. Harmonische)", h2, "", 1.0e-2);
+        }
+
+        // Kick: laeuft an Pre-Gain und Faltung vorbei
+        {
+            const auto in = makeSine (0.25f, 50.0);
+            const auto kept   = runEngine (in, wfParams (18.0f, 0.0f, 0.6f, 1.0f, 0));
+            const auto blown  = runEngine (in, wfParams (18.0f, 1.0f, 0.6f, 1.0f, 0));
+            const auto folded = runEngine (in, wfParams (18.0f, 0.6f, 0.6f, 0.0f, 0));
+
+            const auto levelDb = 20.0 * std::log10 (toneAmplitude (kept.output, 0, 50.0, from, count, sampleRate) / 0.25);
+            const auto thdKept   = thdPercent (kept.output,   0, 50.0, from, count, sampleRate);
+            const auto thdBlown  = thdPercent (blown.output,  0, 50.0, from, count, sampleRate);
+            const auto thdFolded = thdPercent (folded.output, 0, 50.0, from, count, sampleRate);
+
+            std::printf ("      50 Hz bei +18 dB Pre-Gain: Kick 100 %% -> %+.2f dB, THD %.2f %%;  Kick 0 %% -> THD %.0f %%\n",
+                         levelDb, thdKept, thdFolded);
+            check (levelDb > 4.0 && levelDb < 6.5, "Kick 100 %: Pegel nur um den Boost hoeher", levelDb, "dB", 6.5);
+            check (thdFolded > 50.0, "Kick 0 %: der Bass faltet mit", thdFolded, "%", 50.0);
+            check (thdKept < 1.0, "Kick 100 %, Fold 0 %: der Bass bleibt sauber", thdKept, "%", 1.0);
+            check (thdBlown > 10.0 && thdBlown < 60.0, "Kick 100 %, Fold 100 %: gesaettigt, nicht gefaltet", thdBlown, "%", 60.0);
+
+            const auto kept50 = toneAmplitude (blown.output, 0, 50.0, from, count, sampleRate);
+            check (kept50 > 0.25, "Die Grundwelle der Kick bleibt erhalten", kept50, "", 0.25);
+        }
+
+        // Squash: ein leiser und ein lauter Schlag kommen auf denselben Pegel
+        {
+            juce::AudioBuffer<float> hits (numChannels, numFrames);
+            hits.clear();
+
+            auto hit = [&hits] (int start, float amplitude)
+            {
+                for (int n = 0; n < 9600; ++n)
+                    for (int ch = 0; ch < numChannels; ++ch)
+                        hits.setSample (ch, start + n, amplitude * std::exp (-(float) n / 4000.0f)
+                            * (float) std::sin (2.0 * juce::MathConstants<double>::pi * 400.0 * n / sampleRate));
+            };
+            hit (2400, 0.05f);
+            hit (26400, 0.8f);
+
+            auto spreadDb = [&] (float squash)
+            {
+                const auto run = runEngine (hits, wfParams (0.0f, 0.0f, squash, 0.0f, 1));
+                return 20.0 * std::log10 (rms (run.output, 0, 26400 + run.latency, 7200)
+                                        / rms (run.output, 0,  2400 + run.latency, 7200));
+            };
+
+            const auto open = spreadDb (0.0f), squashed = spreadDb (1.0f);
+            std::printf ("      Zwei Schlaege mit 24 dB Abstand: Squash 0 %% -> %.1f dB, 100 %% -> %.1f dB\n", open, squashed);
+            check (std::abs (open - 24.1) < 0.5, "Squash 0 % laesst die Dynamik stehen", open, "dB", 24.1);
+            check (std::abs (squashed) < 6.0, "Squash 100 %: Schlaege fast gleich laut", squashed, "dB", 6.0);
+        }
+
+        // Extremwerte: endlich, unter Vollaussteuerung, Stille bleibt Stille
+        {
+            const auto hot = runEngine (makeSine (1.0f, 97.0), wfParams (30.0f, 1.0f, 1.0f, 1.0f, 1));
+            const auto peak = maxAbs (hot.output, 0);
+            check (isFinite (hot.output), "Alles auf Anschlag ohne NaN", 0.0, "", 0.0);
+            check (peak <= 1.0, "Alles auf Anschlag bleibt unter 0 dBFS", peak, "", 1.0);
+
+            juce::AudioBuffer<float> silence (numChannels, numFrames);
+            silence.clear();
+            const auto quiet = maxAbs (runEngine (silence, wfParams (30.0f, 1.0f, 1.0f, 1.0f, 0)).output, 0);
+            check (quiet < 1.0e-9, "Stille bleibt Stille", quiet, "", 1.0e-9);
+        }
+
+        // Formwechsel blendet. Kleinsignal, damit der Sprung nicht in den Kanten untergeht
+        {
+            DistortionEngine engine;
+            engine.prepare (sampleRate, blockSize, numChannels);
+            auto p = wfParams (0.0f, 0.25f, 0.5f, 0.0f, 0);
+            engine.setParameters (p, true);
+
+            auto out = makeSine (0.8f, 220.0);
+            const int switchAt = 24576;
+
+            for (int start = 0; start < numFrames; start += blockSize)
+            {
+                const int n = juce::jmin (blockSize, numFrames - start);
+
+                if (start == switchAt)
+                {
+                    p.wfShape = 1;
+                    engine.setParameters (p, false);
+                }
+
+                float* view[] = { out.getWritePointer (0, start), out.getWritePointer (1, start) };
+                juce::AudioBuffer<float> part (view, numChannels, n);
+                engine.process (part);
+            }
+
+            const auto stepQuiet  = juce::jmax (maxStep (out, 8192, switchAt - 1024),
+                                                maxStep (out, switchAt + 8192, numFrames));
+            const auto stepSwitch = maxStep (out, switchAt - 64, switchAt + 4096);
+            check (stepSwitch <= stepQuiet * 1.5, "Formwechsel Sine -> Tri ohne Sprung",
+                   stepSwitch, "", stepQuiet * 1.5);
         }
     }
 

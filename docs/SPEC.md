@@ -1,6 +1,6 @@
 # Microwave — Technische Spec
 
-Distortion-Plugin mit fünf Modi im Gehäuse einer 80er-Mikrowelle.
+Distortion-Plugin mit sechs Modi im Gehäuse einer 80er-Mikrowelle.
 Stand dieses Dokuments: **abgeschlossen, Version 1.0.1.** Alle Phasen erledigt,
 Phase 5b (A/B-Vergleich) bewusst nicht durchgeführt.
 
@@ -130,7 +130,7 @@ lesbar, Presets laden richtig, und der Moduswechsel verbiegt keine Werte.
 
 | ID | Name | Bereich | Default | Modus |
 |---|---|---|---|---|
-| `mode` | Mode | Choice: Clipper, Turbo, Tube Amp, Deep Heat, Blackout | Clipper | – |
+| `mode` | Mode | Choice: Clipper, Turbo, Tube Amp, Deep Heat, Blackout, Wavefold | Clipper | – |
 | `preGain` | Pre Gain | 0 … +30 dB (Skew Mitte 12) | +12 dB | alle |
 | `clipThreshold` | Threshold | −36 … 0 dB | −6 dB | 1 |
 | `clipMix` | Mix | 0 … 100 % | 100 % | 1 |
@@ -153,6 +153,15 @@ lesbar, Presets laden richtig, und der Moduswechsel verbiegt keine Werte.
 | `boCrush` | Crush | 0 … 100 % | 100 % | 5 |
 | `boCurve` | Curve | Choice: Hard, Soft | Hard | 5 |
 | `bypass` | Bypass | Bool | aus | alle (seit 17.11.2026, siehe §7 „Bypass-Taste") |
+| `wfFold` | Fold | 0 … 100 % | 45 % | 6 |
+| `wfSquash` | Squash | 0 … 100 % | 60 % | 6 |
+| `wfKick` | Kick | 0 … 100 % | 80 % | 6 |
+| `wfShape` | Shape | Choice: Sine, Tri | Sine | 6 |
+
+**Sechster Eintrag in `mode` (23.12.2026).** Gespeicherte Projekte laden unverändert, der State
+enthält den Index. **Automation auf `mode`** speichert der Host dagegen als Anteil 0..1, und die
+Stufen liegen jetzt bei n/5 statt n/4: wer den Moduswechsel automatisiert hat, muss die Kurve
+nachziehen. Die `wf*`-Parameter stehen hinter `bypass`, damit alle bisherigen Plätze bleiben.
 
 Die bestehenden IDs `threshold`, `mix`, `output`, `curve` auf `clip*` umbenennen. Da noch
 niemand Projekte damit gespeichert hat, ist das jetzt gefahrlos.
@@ -368,6 +377,49 @@ verkabelt und entfällt.
 
 ---
 
+### Modus 6 · Wavefold (23.12.2026)
+Das Rezept für harte Industrial-Hip-Hop-Drums: Wavefolder auf alle Drums außer der Kick, danach überkomprimieren, bis jeder
+Schlag gleich laut ist, die Kick getrennt führen und bei 50–60 Hz anheben. Der Modus macht alle
+drei Schritte in einem Gerät. Er bildet kein bestimmtes Plugin nach.
+
+```
+x ─┬─ LR8-Hochpass 120 Hz ─ + (1−kick)·Bass ─ ·fold ─ Faltung (8x) ─ DC 10 Hz ─ Tiefpass ─ Squash ─┬─ Decke
+   └─ LR8-Tiefpass 120 Hz ─ /Pre-Gain ─ Peak 55 Hz ─ Sättigung ─ ·kick ─ Verzögerung ─────────────┘
+```
+
+- `fold` = 0 … +18 dB. Sine: `sin(u)`. Tri: Dreieckfaltung, Identität bis |u| = 1.
+- Squash: stereogekoppelt, Attack 1 ms, Release 120 ms, Ziel −6 dBFS, `gain = (Ziel/Hüllkurve)^squash`,
+  höchstens +24 dB, unter −60 dBFS nimmt die Anhebung wieder ab.
+- Kick: Glocke 55 Hz, Q 0.9, bis +6 dB; das Pre-Gain wird für diesen Weg zurückgerechnet.
+- **Fold macht insgesamt kaputter** (Nachtrag, für harte Industrial-Sounds):
+  Schieflage bis 0.35 vor der Faltung (gerade Harmonische), Tiefpass 6.5 kHz anteilig, Kick-Sättigung
+  mit Drive 1…6. Bei Fold 0 % sind alle drei aus.
+- Decke: linear bis 0.8, darüber `tanh` gegen 1.
+- Weiche 8. Ordnung, weil 4. Ordnung bei 50 Hz und +18 dB Pre-Gain noch genug Bass in den
+  angehobenen Weg ließ, um die Kick um +10.4 statt +6.4 dB zu heben (gemessen).
+
+Gemessen (48 kHz): 1 kHz @ −6 dBFS, +12 dB, Fold 50 %: THD Sine 99 %, Tri 116 %. 50 Hz bei +18 dB Pre-Gain: Kick 100 % → THD 0.04 %, Kick 0 % → der Bass faltet mit. Zwei
+Schläge mit 24.1 dB Abstand liegen bei Squash 100 % noch 0.8 dB auseinander. Latenz 65 Samples wie
+Modus 3 bis 5.
+
+**Abgleich mit drei Songs.** Gemessen wurden Bandpegel (neun Oktavbänder 30 Hz–16 kHz) und
+Spitze-zu-RMS an Ausschnitten von drei Industrial-Hip-Hop-Songs, danach 216
+Einstellungen je Testmaterial (künstliche Stampf-Drums, Acid-Synth, Sirene + 808) dagegen gehalten.
+Abstand (RMS der Bandpegel in dB + 0.3 × Differenz Spitze/RMS):
+
+| Preset | Material | trocken | mit Preset |
+|---|---|---|---|
+| Kartoffelstampfer | Stampf-Drums | 10.0 | 4.1 |
+| Essigsäure | Acid-Synth | 11.3 | 2.1 |
+| Rauchmelder | Sirene + 808 | 3.8 | 3.6 |
+
+Das vergleicht Klangfarbe und Dichte, nicht das Hörerlebnis, und die Songs enthalten Gesang. Bei
+*Rauchmelder* bringt der Modus messbar kaum Annäherung, das Material lag schon nah.
+
+**Frei gewählt:** Trennfrequenz, Zeiten, Zielpegel und Regelbereiche.
+
+---
+
 ## 5. Hilfsfunktionen (`dsp/FlEmulation.h`)
 
 ```cpp
@@ -482,7 +534,7 @@ Am 17.11.2026 wurde ein komplettes Redesign bei Claude Design gemacht und damit 
 Gestaltung entschieden. Es **ersetzt** die bisherige 80er-Mikrowelle mit OpenGL-Garraum
 (Phasen 3–6, Stand bis Version 1.1.2; nachzulesen in der Git-Historie dieser Datei).
 
-Quelle: Handoff `D:\Claude Projekte\PB Inspect\design-ergebnisse\Microwave\` —
+Quelle: Design-Handoff „Microwave“ —
 `UMSETZUNG.md` (Beschreibung), `referenz/*.html` (exakte Werte), `texturen/*.png`.
 Die Referenzdateien sind **die verbindliche Vorlage** für Maße, Farben, Verläufe,
 Schatten und die Brennformeln.
@@ -501,6 +553,9 @@ Schatten und die Brennformeln.
 | 3 Tube Amp | cremefarbenes Blech, Holzdekor, Alu-Bedienfeld, Zeitschaltuhr | bernstein `#FFB052` | Share Tech Mono, Pacifico (Logo) | Emaille | Kreis |
 | 4 Deep Heat | Gastro-Edelstahl mit Nieten, Warnstreifen | oranges VFD `#FFA438` | VT323, Barlow Condensed | Edelstahl | Sechseck |
 | 5 Blackout | ausgebrannt, Ruß, gesprungene Scheibe, ein Regler geschmolzen | rot, flackert | Share Tech Mono | schwarz | Querbalken |
+| 6 Wavefold | mintgrüne Emaille, Chromrahmen, cremefarbenes Bedienfeld, Bakelitregler (Diner, 50er) | grünes VFD `#9DFFCD` | Share Tech Mono, Pacifico (Logo) | Emaille | Zickzack |
+
+**Gerät 6 kam ohne Handoff dazu** (23.12.2026): die Gestaltung ist eine eigene Ergänzung.
 
 Bedienfeld von oben: Display (Modusname, Statuszeile, `BYP`) · Modus ‹ › mit
 `MODUS n / 5` · Zwei-Wege-Schalter · drei kleine Regler · Pre-Gain (Skala 0–30,
@@ -576,7 +631,7 @@ nachher pixelgleich.
 ### Bypass-Taste
 Die Taste braucht einen Parameter, den der Editor per Attachment schalten kann. Der
 automatische Bypass des VST3-Wrappers ist für den Editor unsichtbar. Deshalb gibt es
-seit dem Redesign einen eigenen Parameter `bypass` (letzter in der Liste, alle anderen
+seit dem Redesign einen eigenen Parameter `bypass` (hinter den Modi 1 bis 5, alle anderen
 IDs unverändert), den `getBypassParameter()` dem Host als seinen Bypass meldet. Der
 Prozessor verzögert das trockene Signal um die Latenz der Engine und blendet über
 20 ms um; die Engine läuft im Bypass weiter. Folge: Automation, die in alten Projekten
@@ -584,15 +639,15 @@ auf dem Wrapper-Bypass (VST3-ID `byps`) lag, zeigt jetzt ins Leere.
 
 ### Modus-Umschaltung im GUI
 
-| Position | 1 Clipper | 2 Turbo | 3 Tube Amp | 4 Deep Heat | 5 Blackout |
-|---|---|---|---|---|---|
-| Schalter | Soft / Hard | A / B | A / AB | Hard / Soft | Hard / Soft |
-| Klein 1 | Thresh | Thres | Heat | Detail | Detail |
-| Klein 2 | Mix | Mix | Bias | Low Cut | Low Cut |
-| Klein 3 | Out | Post | Tone | Sub | Crush |
+| Position | 1 Clipper | 2 Turbo | 3 Tube Amp | 4 Deep Heat | 5 Blackout | 6 Wavefold |
+|---|---|---|---|---|---|---|
+| Schalter | Soft / Hard | A / B | A / AB | Hard / Soft | Hard / Soft | Sine / Tri |
+| Klein 1 | Thresh | Thres | Heat | Detail | Detail | Fold |
+| Klein 2 | Mix | Mix | Bias | Low Cut | Low Cut | Squash |
+| Klein 3 | Out | Post | Tone | Sub | Crush | Kick |
 
 Statuszeile wie im Entwurf: `SOFT · +6.0 dB · TH −6.0`, `A · +14.0 dB · THR 50%`,
-`A · +20.0 dB · HEAT 50`, `HARD +23.0dB SUB 50%`, `HARD · +27.0 dB · CR 100%`.
+`A · +20.0 dB · HEAT 50`, `HARD +23.0dB SUB 50%`, `HARD · +27.0 dB · CR 100%`, `SINE · +12.0 dB · FO 45%`.
 Presets im Display als Kurzname (`05 SCHNELL`, `12 KERNTEMP`; englisch `05 QUICK`), die Liste zeigt die vollen Namen.
 
 ### Sprache Englisch/Deutsch (20.11.2026)
@@ -607,7 +662,7 @@ entschieden. Das frühere Untermenü *Language* / *Sprache* im Preset-Menü und 
 entfallen; das Preset-Menü zeigt nur noch die Presets. Offene Fenster folgen einer Änderung der Datei nach
 etwa einer Sekunde (Datei-Beobachtung in `PbI18n`, Editor ist `pb::i18n::Listener`). Nach dem Wechsel rendert der Editor die
 Gerätebilder neu (`MODE n / 5` steckt im vorgerenderten Bild). `MicrowaveShots` fotografiert immer
-Englisch (deterministisch) und die fünf Geräte zusätzlich als `de-*.png`.
+Englisch (deterministisch) und die sechs Geräte zusätzlich als `de-*.png`.
 
 ---
 
@@ -770,6 +825,9 @@ den Test (direkt durch die Engine).
 | 3 Tube Amp | Vorheizen | Umluft | Oberhitze |
 | 4 Deep Heat | Warmhalten | Kruste | Kerntemperatur |
 | 5 Blackout | Spannungsabfall | Sicherung raus | Kurzschluss |
+| 6 Wavefold (23.12.2026) | Backpapier | Popcorn | Alufolie |
+
+Dazu in Modus 6: Kartoffelstampfer, Essigsäure, Rauchmelder (§4).
 
 **Abnahmekriterium** bei −12 dBFS Sinus: die Spitze darf 1.0 um höchstens 0.25 dB
 überschreiten, und kein Preset darf unter −20 dBFS liegen. Die Toleranz nach oben deckt

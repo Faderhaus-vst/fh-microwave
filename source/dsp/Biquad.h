@@ -27,6 +27,7 @@ namespace biquad
 BiquadCoeffs lowPass   (double sampleRate, float freqHz, float q = 0.70710678f);
 BiquadCoeffs highPass  (double sampleRate, float freqHz, float q = 0.70710678f);
 BiquadCoeffs lowShelf  (double sampleRate, float freqHz, float gainDb, float slope = 1.0f);
+BiquadCoeffs peak      (double sampleRate, float freqHz, float gainDb, float q);
 BiquadCoeffs highShelf (double sampleRate, float freqHz, float gainDb, float slope = 1.0f);
 } // namespace biquad
 

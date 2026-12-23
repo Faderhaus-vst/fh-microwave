@@ -72,8 +72,8 @@ MicrowaveAudioProcessorEditor::MicrowaveAudioProcessorEditor (MicrowaveAudioProc
     for (auto* b : { &prevMode, &nextMode, &flip, &preset })
         addAndMakeVisible (b);
 
-    prevMode.onClick = [this] { modeProxy.setSelectedItemIndex ((modeProxy.getSelectedItemIndex() + 4) % 5, juce::sendNotificationSync); };
-    nextMode.onClick = [this] { modeProxy.setSelectedItemIndex ((modeProxy.getSelectedItemIndex() + 1) % 5, juce::sendNotificationSync); };
+    prevMode.onClick = [this] { modeProxy.setSelectedItemIndex ((modeProxy.getSelectedItemIndex() + device::numDevices - 1) % device::numDevices, juce::sendNotificationSync); };
+    nextMode.onClick = [this] { modeProxy.setSelectedItemIndex ((modeProxy.getSelectedItemIndex() + 1) % device::numDevices, juce::sendNotificationSync); };
     for (auto* b : { &prevMode, &nextMode })
         b->onStateChange = [this] { repaint (panelArea()); };
 
@@ -135,7 +135,7 @@ juce::Rectangle<int> MicrowaveAudioProcessorEditor::panelArea() const
 
 void MicrowaveAudioProcessorEditor::bindMode (int modeIndex)
 {
-    boundMode = juce::jlimit (0, 4, modeIndex);
+    boundMode = juce::jlimit (0, device::numDevices - 1, modeIndex);
     const auto& m = modeskin::modes[boundMode];
 
     for (int i = 0; i < 3; ++i)

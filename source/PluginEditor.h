@@ -7,7 +7,7 @@
 #include "gui/ModeSkin.h"
 
 /**
-    Die Oberflaeche aus dem Design-Handoff vom 17.11.2026: fuenf eigene
+    Die Oberflaeche aus dem Design-Handoff vom 17.11.2026: eigene
     Mikrowellengeraete, je Modus eines, und ein gemeinsamer Garraum mit der
     brennenden Sounddatei (SPEC §7).
 
@@ -94,7 +94,7 @@ private:
     std::unique_ptr<SliderAttachment> preGainAttachment, knobAttachments[3];
     std::unique_ptr<ButtonAttachment> bypassAttachment;
 
-    juce::Image staticImages[5];
+    juce::Image staticImages[device::numDevices];
     int boundMode = -1;
     int shownProgram = -1;
 

@@ -3,7 +3,7 @@
 #include "ModeProcessor.h"
 
 /**
-    Modus-Host: haelt alle fuenf Modi, das modusuebergreifende Pre-Gain, den
+    Modus-Host: haelt alle sechs Modi, das modusuebergreifende Pre-Gain, den
     Crossfade beim Umschalten und den Latenz-Angleich.
 
     Bewusst frei von jeder AudioProcessor-Abhaengigkeit — die komplette

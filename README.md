@@ -1,6 +1,6 @@
 # FH Microwave
 
-Distortion with five modes in an eighties microwave: Clipper, Fast Dist, Tube Amp, Thermal Clip, Blackout.
+Distortion with six modes in an eighties microwave: Clipper, Fast Dist, Tube Amp, Thermal Clip, Blackout, Wavefold.
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z6C22C3YPM)
 

@@ -415,6 +415,15 @@ void Renderer::buildCardBase()
             break;
         }
         case Symbol::bar:      g.fillRect (cardW - 12 - 20, cardH - 15 - 8 + 1, 20.0f, 6.0f); break;
+        case Symbol::wave:
+        {
+            // gefaltete Welle: Zickzack ueber die Kartenecke
+            juce::Path p; const auto x = cardW - 12 - 20, y = cardH - 12 - 7;
+            p.startNewSubPath (x, y + 4); p.lineTo (x + 4, y - 5); p.lineTo (x + 8, y + 4);
+            p.lineTo (x + 12, y - 5); p.lineTo (x + 16, y + 4); p.lineTo (x + 20, y - 5);
+            g.strokePath (p, juce::PathStrokeType (2.6f, juce::PathStrokeType::mitered, juce::PathStrokeType::butt));
+            break;
+        }
     }
 }
 

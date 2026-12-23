@@ -16,7 +16,7 @@ namespace presets
 struct Preset
 {
     const char* name;
-    int   mode;           // 0..4
+    int   mode;           // 0..5
     float preGainDb;
     float knob1, knob2, knob3;   // die drei kleinen Regler, in Anzeigeeinheiten
     int   toggle;                // Kippschalter, 0 oder 1

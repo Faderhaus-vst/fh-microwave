@@ -3,7 +3,7 @@
 
 namespace modeskin
 {
-const ModeSkin modes[5] =
+const ModeSkin modes[6] =
 {
     { "CLIPPER", { "Soft", "Hard" }, pid::clipCurve,
       { { "Thresh", pid::clipThreshold, Format::decibels },
@@ -29,6 +29,11 @@ const ModeSkin modes[5] =
       { { "Detail",  pid::boDetail, Format::percent },
         { "Low Cut", pid::boLowCut, Format::frequency },
         { "Crush",   pid::boCrush,  Format::percent } } },
+
+    { "WAVEFOLD", { "Sine", "Tri" }, pid::wfShape,
+      { { "Fold",   pid::wfFold,   Format::percent },
+        { "Squash", pid::wfSquash, Format::percent },
+        { "Kick",   pid::wfKick,   Format::percent } } },
 };
 
 juce::String formatValue (double value, Format format)
@@ -72,7 +77,7 @@ juce::String formatValue (double value, Format format)
 juce::String vfdStatus (int mode, bool flipRight, double preGainDb,
                         double knob1, double knob2, double knob3)
 {
-    const auto& m = modes[juce::jlimit (0, 4, mode)];
+    const auto& m = modes[juce::jlimit (0, 5, mode)];
     const juce::String flip = juce::String (m.flipLabels[flipRight ? 1 : 0]).toUpperCase();
     const auto drive = "+" + juce::String (preGainDb, 1) + " dB";
 
@@ -96,6 +101,9 @@ juce::String vfdStatus (int mode, bool flipRight, double preGainDb,
 
         case 3: return flip + " " + juce::String::fromUTF8 ("\xc2\xb7") + " " + drive
                      + " " + juce::String::fromUTF8 ("\xc2\xb7") + " LC " + formatValue (knob2, Format::frequency);
+
+        case 5: return flip + " " + juce::String::fromUTF8 ("\xc2\xb7") + " " + drive
+                     + " " + juce::String::fromUTF8 ("\xc2\xb7") + " FOLD " + juce::String (juce::roundToInt (knob1)) + " %";
 
         default: return flip + " " + juce::String::fromUTF8 ("\xc2\xb7") + " " + drive
                       + " " + juce::String::fromUTF8 ("\xc2\xb7") + " CRUSH " + juce::String (juce::roundToInt (knob3)) + " %";

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Universal Binary")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS version")
 
-project(Microwave VERSION 1.2.0 LANGUAGES C CXX)
+project(Microwave VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -92,6 +92,7 @@ juce_add_plugin(Microwave
     COPY_PLUGIN_AFTER_BUILD   ${MICROWAVE_COPY}
     VST3_CATEGORIES           Fx Distortion
     AU_MAIN_TYPE              kAudioUnitType_Effect
+    ICON_BIG                  "${CMAKE_CURRENT_SOURCE_DIR}/assets/logo.svg"
     FORMATS                   VST3 AU Standalone)
 
 # Seit dem Redesign vom 17.11.2026 hat jedes Geraet eigene Radien und Symbole
@@ -118,6 +119,7 @@ target_sources(Microwave PRIVATE
     source/modes/TubeAmpMode.cpp
     source/modes/ThermalClipMode.cpp
     source/modes/BlackoutMode.cpp
+    source/modes/WavefoldMode.cpp
     source/PluginProcessor.cpp
     source/PluginEditor.cpp
     source/PbI18n.cpp
@@ -154,7 +156,8 @@ target_sources(MicrowaveTests PRIVATE
     source/modes/FastDistMode.cpp
     source/modes/TubeAmpMode.cpp
     source/modes/ThermalClipMode.cpp
-    source/modes/BlackoutMode.cpp)
+    source/modes/BlackoutMode.cpp
+    source/modes/WavefoldMode.cpp)
 
 target_include_directories(MicrowaveTests PRIVATE source tests)
 target_compile_definitions(MicrowaveTests PRIVATE
@@ -184,7 +187,8 @@ target_sources(MicrowaveCompare PRIVATE
     source/modes/FastDistMode.cpp
     source/modes/TubeAmpMode.cpp
     source/modes/ThermalClipMode.cpp
-    source/modes/BlackoutMode.cpp)
+    source/modes/BlackoutMode.cpp
+    source/modes/WavefoldMode.cpp)
 
 target_include_directories(MicrowaveCompare PRIVATE source tests)
 
@@ -217,6 +221,7 @@ target_sources(MicrowaveShots PRIVATE
     source/modes/TubeAmpMode.cpp
     source/modes/ThermalClipMode.cpp
     source/modes/BlackoutMode.cpp
+    source/modes/WavefoldMode.cpp
     source/PluginProcessor.cpp
     source/PluginEditor.cpp
     source/PbI18n.cpp

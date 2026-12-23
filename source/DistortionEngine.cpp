@@ -4,6 +4,7 @@
 #include "modes/TubeAmpMode.h"
 #include "modes/ThermalClipMode.h"
 #include "modes/BlackoutMode.h"
+#include "modes/WavefoldMode.h"
 
 DistortionEngine::DistortionEngine()
 {
@@ -12,6 +13,7 @@ DistortionEngine::DistortionEngine()
     slots[(size_t) Mode::tubeAmp]    .mode = std::make_unique<TubeAmpMode>();
     slots[(size_t) Mode::thermalClip].mode = std::make_unique<ThermalClipMode>();
     slots[(size_t) Mode::blackout]   .mode = std::make_unique<BlackoutMode>();
+    slots[(size_t) Mode::wavefold]   .mode = std::make_unique<WavefoldMode>();
 }
 
 void DistortionEngine::prepare (double sampleRate, int maximumBlockSize, int numChannels)

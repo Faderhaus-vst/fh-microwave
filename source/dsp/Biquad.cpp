@@ -64,6 +64,17 @@ BiquadCoeffs lowShelf (double sampleRate, float freqHz, float gainDb, float slop
                       ap1 + am1 * cosw - beta);
 }
 
+BiquadCoeffs peak (double sampleRate, float freqHz, float gainDb, float q)
+{
+    const auto A     = std::pow (10.0, (double) gainDb / 40.0);
+    const auto w     = safeOmega (sampleRate, freqHz);
+    const auto cosw  = std::cos (w);
+    const auto alpha = std::sin (w) / (2.0 * juce::jmax (0.05, (double) q));
+
+    return normalise (1.0 + alpha * A, -2.0 * cosw, 1.0 - alpha * A,
+                      1.0 + alpha / A, -2.0 * cosw, 1.0 - alpha / A);
+}
+
 BiquadCoeffs highShelf (double sampleRate, float freqHz, float gainDb, float slope)
 {
     const auto A    = std::pow (10.0, (double) gainDb / 40.0);

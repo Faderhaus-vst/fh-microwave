@@ -2,7 +2,7 @@
 
 #include <juce_dsp/juce_dsp.h>
 
-/** Die fuenf Modi in der Reihenfolge des `mode`-Parameters (SPEC §3). */
+/** Die sechs Modi in der Reihenfolge des `mode`-Parameters (SPEC §3). */
 enum class Mode
 {
     clipper = 0,
@@ -10,6 +10,7 @@ enum class Mode
     tubeAmp,
     thermalClip,
     blackout,
+    wavefold,
 
     numModes
 };
@@ -59,6 +60,12 @@ struct ModeParams
     float boLowCutHz = 317.0f;
     float boCrush    = 1.0f;
     int   boCurve    = 0;                   // 0 = Hard, 1 = Soft
+
+    // Modus 6 · Wavefold
+    float wfFold   = 0.45f;
+    float wfSquash = 0.6f;
+    float wfKick   = 0.8f;
+    int   wfShape  = 0;                     // 0 = Sine, 1 = Tri
 };
 
 /**

@@ -33,5 +33,10 @@ inline constexpr const char* boLowCut = "boLowCut";
 inline constexpr const char* boCrush  = "boCrush";
 inline constexpr const char* boCurve  = "boCurve";
 
+inline constexpr const char* wfFold   = "wfFold";
+inline constexpr const char* wfSquash = "wfSquash";
+inline constexpr const char* wfKick   = "wfKick";
+inline constexpr const char* wfShape  = "wfShape";
+
 inline constexpr const char* bypass = "bypass";
 }

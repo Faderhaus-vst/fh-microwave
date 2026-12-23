@@ -4,7 +4,7 @@
 #include "Paint.h"
 
 /**
-    Der gemeinsame Garraum aller fuenf Geraete (Handoff: referenz/Garraum.html).
+    Der gemeinsame Garraum aller Geraete (Handoff: referenz/Garraum.html).
 
     Innenraum als Kasten, Glasdrehteller in der Perspektive des Entwurfs
     (rotateX 71 Grad, perspective 720 px, Ursprung 50 % / 20 %), darauf die
@@ -22,7 +22,7 @@
 namespace garraum
 {
 enum class Interior { steel, enamel, black };
-enum class Symbol { square, triangle, circle, hexagon, bar };
+enum class Symbol { square, triangle, circle, hexagon, bar, wave };
 
 struct State
 {

@@ -3,7 +3,7 @@
 /*
     Gemeinsames Designsystem für alle eigenen Apps und Plugins.
 
-    Kanonische Fassung: "D:\Claude Projekte\Design System\design" - von dort mit sync.ps1 in die Projekte
+    Kanonische Fassung: Repo design-system, Ordner design - von dort mit sync.ps1 in die Projekte
     kopiert. Änderungen bitte dort machen, nicht in den Kopien.
 
     1. Aufmerksamkeit über Schriftstärken

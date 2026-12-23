@@ -79,7 +79,7 @@ Layout makeLayout (int mode)
             l.interior = garraum::Interior::steel; l.symbol = garraum::Symbol::hexagon;
             break;
         }
-        default: // Clipper und Blackout: 638,16 206x448, Innenabstand 14/12
+        default: // Clipper, Blackout und Wavefold: 638,16 206x448, Innenabstand 14/12
         {
             l.door = { 16, 16, 610, 448 };
             l.window = { 50, 48, 500, 362 }; l.windowRadius = 6;
@@ -99,6 +99,12 @@ Layout makeLayout (int mode)
             l.preset = { x0, 420, w - 8 - 66, 30 }; l.bypass = { x0 + w - 66, 420, 66, 30 };
             l.interior = mode == 4 ? garraum::Interior::black : garraum::Interior::steel;
             l.symbol = mode == 4 ? garraum::Symbol::bar : garraum::Symbol::square;
+            if (mode == 5)
+            {
+                l.windowRadius = 30;
+                l.interior = garraum::Interior::enamel;
+                l.symbol = garraum::Symbol::wave;
+            }
             break;
         }
     }
@@ -188,6 +194,22 @@ Theme theme (int mode)
             t.ring = hex ("#d9dee2"); t.scaleText = hex ("#b7bdc2");
             t.pointer = hex ("#ffffff");
             break;
+        case 5:
+            t.label    = { fonts::barlow (700, 10), 1.4f, hex ("#4c5f5a") };
+            t.labelOn  = { fonts::barlow (700, 10), 1.4f, hex ("#17302c") };
+            t.value    = { fonts::shareTech (10), 0, hex ("#a8321c") };
+            t.preset   = { fonts::shareTech (11), 0, hex ("#8dffc4") };
+            t.presetGlow = rgba (70, 255, 160, 0.6f); t.presetBlur = 5;
+            t.line1    = { fonts::shareTech (21), 3, hex ("#9dffcd") };
+            t.line1Glow = rgba (70, 255, 160, 0.75f);
+            t.line2    = { fonts::shareTech (10), 0, hex ("#63dba2") };
+            t.byp      = { fonts::shareTech (9), 0, hex ("#9dffcd") };
+            t.bypassText = { fonts::barlow (700, 10), 1.2f, hex ("#17302c") };
+            t.ledOn = hex ("#ff5436"); t.ledOff = hex ("#5e1c10"); t.ledGlow = rgba (255, 90, 50, 0.85f);
+            t.arc = hex ("#e2492b"); t.arcGlow = rgba (240, 90, 50, 0.55f);
+            t.ring = hex ("#7d8f89"); t.scaleText = hex ("#4c5f5a");
+            t.pointer = hex ("#d9401f");
+            break;
         default:
             t.label    = { fonts::barlow (700, 10), 1.4f, hex ("#948a82") };
             t.labelOn  = { fonts::barlow (700, 10), 1.4f, hex ("#d9cfc6") };
@@ -207,9 +229,10 @@ Theme theme (int mode)
     return t;
 }
 
-const char* switchLabels[5][2] = { { "Soft", "Hard" }, { "A", "B" }, { "A", "AB" }, { "Hard", "Soft" }, { "Hard", "Soft" } };
-const char* knobLabels[5][3] = { { "Thresh", "Mix", "Out" }, { "Thres", "Mix", "Post" }, { "Heat", "Bias", "Tone" },
-                                 { "Detail", "Low Cut", "Sub" }, { "Detail", "Low Cut", "Crush" } };
+const char* switchLabels[numDevices][2] = { { "Soft", "Hard" }, { "A", "B" }, { "A", "AB" }, { "Hard", "Soft" }, { "Hard", "Soft" }, { "Sine", "Tri" } };
+const char* knobLabels[numDevices][3] = { { "Thresh", "Mix", "Out" }, { "Thres", "Mix", "Post" }, { "Heat", "Bias", "Tone" },
+                                 { "Detail", "Low Cut", "Sub" }, { "Detail", "Low Cut", "Crush" },
+                                          { "Fold", "Squash", "Kick" } };
 
 // ── Text-Hilfen ─────────────────────────────────────────────────────────────
 float lineBox (const juce::Font& f) { return f.getAscent() + f.getDescent(); }
@@ -432,7 +455,7 @@ void tickRing (Canvas& cv, R big, Colour colour, float widthDeg)
     });
 }
 
-// ═══ Die fuenf Geraete ═════════════════════════════════════════════════════
+// ═══ Die Geraete ═════════════════════════════════════════════════════
 const Texture& T (const char* n)
 {
     const juce::String s (n);
@@ -515,6 +538,21 @@ void brand (juce::Graphics& g, int mode, const Layout& l)
             drawText (g, "1800 W", c, l.door.getRight() - 30 - wr, bottom - c.font.getDescent());
             break;
         }
+        case 5:
+        {
+            TextStyle logo { fonts::pacifico (17), 0, hex ("#f7f1e0") };
+            TextStyle sub { fonts::barlow (600, 10), 2.5f, hex ("#bfe3d6") };
+            const auto top = l.door.getBottom() - 9 - 24;
+            const auto base = baselineFor (logo.font, top, 24);
+            const auto x = l.door.getX() + 36;
+            {
+                TextStyle shadow = logo; shadow.colour = rgba (0, 0, 0, 0.45f);
+                drawText (g, "Microwave", shadow, x, base + 1);
+            }
+            const auto w = drawText (g, "Microwave", logo, x, base);
+            drawText (g, juce::String::fromUTF8 ("WAVEFOLD \xc2\xb7 750 W"), sub, x + w + 12, base);
+            break;
+        }
         default:
         {
             TextStyle a { fonts::barlow (700, 11), 3, hex ("#6e655f") };
@@ -594,6 +632,17 @@ void smallKnob (Canvas& cv, int mode, int index, R k)
             circleShadow (cv, c, r - 9, rgba (0, 0, 0, 0.8f), 3, { 0, 2 });
             shadeCircle (cv, c, r - 9, repeatingConic ({ { 0, hex ("#1a1b1d") }, { 6, hex ("#1a1b1d") }, { 6, hex ("#2e3134") }, { 12, hex ("#2e3134") } }));
             circleInset (cv, c, r - 9, rgba (255, 255, 255, 0.15f), 0, { 0, 1 });
+            break;
+        case 5:
+            // Bakelit in Elfenbein: griffiger Rand, gewoelbte Kappe, Chromring dazwischen
+            circleShadow (cv, c, r, rgba (60, 45, 20, 0.5f), 6, { 0, 4 });
+            circleShadow (cv, c, r, hex ("#8d8468"), 0, {}, 1);
+            shadeCircle (cv, c, r, repeatingConic ({ { 0, hex ("#d8ccad") }, { 7.5f, hex ("#d8ccad") }, { 7.5f, hex ("#f7f0dc") }, { 15, hex ("#f7f0dc") } }));
+            circleShadow (cv, c, r - 5, rgba (60, 45, 20, 0.55f), 2, { 0, 1 });
+            shadeCircle (cv, c, r - 5, conicPct ({ { 0, hex ("#9aa3a3") }, { 0.12f, hex ("#f7f9f9") }, { 0.25f, hex ("#8a9393") }, { 0.38f, hex ("#eef1f1") },
+                                                   { 0.5f, hex ("#848d8d") }, { 0.63f, hex ("#f3f5f5") }, { 0.75f, hex ("#8f9898") }, { 0.88f, hex ("#f8fafa") }, { 1, hex ("#9aa3a3") } }));
+            shadeCircle (cv, c, r - 7, radialAt (30, 0.38f, 0.28f, { { 0, hex ("#fffdf4") }, { 0.55f, hex ("#f0e6cc") }, { 1, hex ("#cfc19c") } }));
+            circleInset (cv, c, r - 7, rgba (255, 255, 255, 0.9f), 1, { 0, 1 });
             break;
         default:
         {
@@ -724,6 +773,23 @@ void bigKnobBody (Canvas& cv, int mode, R big)
             circleShadow (cv, c, 39, rgba (0, 0, 0, 0.8f), 4, { 0, 2 });
             shadeCircle (cv, c, 39, radialAt (78, 0.4f, 0.3f, { { 0, hex ("#45494d") }, { 0.7f, hex ("#151617") } }));
             circleInset (cv, c, 39, rgba (255, 255, 255, 0.18f), 2, { 0, 2 });
+            break;
+        }
+        case 5:
+        {
+            tickRing (cv, big, hex ("#5f736d"), 1.6f);
+            const auto r = 47.0f;
+            circleShadow (cv, c, r, rgba (60, 45, 20, 0.5f), 14, { 0, 8 });
+            circleShadow (cv, c, r, hex ("#8d8468"), 0, {}, 1);
+            shadeCircle (cv, c, r, repeatingConic ({ { 0, hex ("#d8ccad") }, { 5, hex ("#d8ccad") }, { 5, hex ("#f7f0dc") }, { 10, hex ("#f7f0dc") } }));
+            circleShadow (cv, c, r - 6, rgba (60, 45, 20, 0.5f), 3, { 0, 2 });
+            shadeCircle (cv, c, r - 6, radialAt (82, 0.38f, 0.28f, { { 0, hex ("#fffdf4") }, { 0.6f, hex ("#f1e7ce") }, { 1, hex ("#cdbf9a") } }));
+            circleInset (cv, c, r - 6, rgba (255, 255, 255, 0.95f), 2, { 0, 2 });
+            // Chromkappe in der Mitte
+            circleShadow (cv, c, 17, rgba (60, 45, 20, 0.55f), 3, { 0, 2 });
+            shadeCircle (cv, c, 17, conicPct ({ { 0, hex ("#9aa3a3") }, { 0.12f, hex ("#fbfcfc") }, { 0.25f, hex ("#838c8c") }, { 0.38f, hex ("#eff2f2") },
+                                                { 0.5f, hex ("#7d8686") }, { 0.63f, hex ("#f5f7f7") }, { 0.75f, hex ("#8a9393") }, { 0.88f, hex ("#fbfcfc") }, { 1, hex ("#9aa3a3") } }));
+            circleInset (cv, c, 17, rgba (0, 0, 0, 0.25f), 3, { 0, -2 });
             break;
         }
         default:
@@ -974,6 +1040,52 @@ void renderDevice (Canvas& cv, int mode)
                     });
             break;
         }
+        case 5:
+        {
+            // Diner der Fuenfziger: mintgruene Emaille, dunkle Tuer im Chromrahmen, Bedienfeld in Creme
+            cv.box (all, 34, {}, fillGrad (linear (180, all, { { 0, hex ("#c9ecdf") }, { 0.35f, hex ("#9ed3c2") }, { 0.75f, hex ("#86c1af") }, { 1, hex ("#6ca896") } })),
+                    { { hex ("#f4fffb"), 0, { 0, 2 } }, { rgba (0, 40, 30, 0.28f), 0, { 0, -3 } }, { hex ("#4b7a6c"), 0, {}, 1 } },
+                    { { &T ("grain"), Blend::overlay, 0.12f, { 200, 200 } }, { &T ("smudge"), Blend::softLight, 0.30f, { 700, 700 }, { 220, 60 } },
+                      { &T ("scratches"), Blend::screen, 0.10f, { 512, 512 } } },
+                    [] (juce::Graphics& g, R r, const juce::Path&)
+                    {
+                        g.setGradientFill (linear (180, r, { { 0, rgba (255, 255, 255, 0.55f) }, { 0.035f, clear() } }));
+                        g.fillRect (r);
+                        g.setGradientFill (linear (90, r, { { 0, rgba (0, 50, 40, 0.18f) }, { 0.05f, clear() }, { 0.95f, clear() }, { 1, rgba (0, 50, 40, 0.18f) } }));
+                        g.fillRect (r);
+                    });
+            const auto chrome = [] (R r)
+            {
+                return linear (180, r, { { 0, hex ("#ffffff") }, { 0.22f, hex ("#c3cccc") }, { 0.48f, hex ("#6f7979") }, { 0.54f, hex ("#e9eeee") }, { 0.8f, hex ("#aab4b4") }, { 1, hex ("#f2f5f5") } });
+            };
+            const auto rim = l.door.expanded (2);
+            cv.box (rim, 28, { { hex ("#40695d"), 0, {}, 1 }, { rgba (0, 40, 30, 0.4f), 9, { 0, 5 } } }, fillGrad (chrome (rim)), {}, {});
+            const auto door = l.door.reduced (4);
+            cv.box (door, 22, { { hex ("#123a34"), 0, {}, 1 } },
+                    fillGrad (linear (165, door, { { 0, hex ("#2f7468") }, { 0.55f, hex ("#174a42") }, { 1, hex ("#205a50") } })),
+                    { { rgba (255, 255, 255, 0.22f), 0, { 0, 1 } } },
+                    { { &T ("grain"), Blend::overlay, 0.12f, { 256, 256 } } },
+                    [] (juce::Graphics& g, R r, const juce::Path&)
+                    {
+                        g.setGradientFill (linear (112, r, { { 0, rgba (255, 255, 255, 0.16f) }, { 0.3f, rgba (255, 255, 255, 0.04f) }, { 0.31f, clear() },
+                                                             { 0.68f, clear() }, { 0.69f, rgba (255, 255, 255, 0.06f) }, { 0.83f, clear() } }));
+                        g.fillRect (r);
+                    });
+            // Chromzierrahmen um das Fenster
+            const auto bezel = l.window.expanded (5);
+            cv.box (bezel, l.windowRadius + 5, { { hex ("#0c2b26"), 0, {}, 1 }, { rgba (0, 0, 0, 0.5f), 5, { 0, 3 } } }, fillGrad (chrome (bezel)), {}, {});
+            // Buegelgriff
+            const R h (l.door.getX() + 558, l.door.getY() + 92, 22, 264);
+            handle (cv, h, 11, { { hex ("#0c2b26"), 0, {}, 1 }, { rgba (0, 0, 0, 0.6f), 7, { -3, 2 } } },
+                    linear (90, h, { { 0, hex ("#6e7878") }, { 0.28f, hex ("#ffffff") }, { 0.52f, hex ("#aeb8b8") }, { 0.72f, hex ("#f4f7f7") }, { 1, hex ("#7a8484") } }),
+                    nullptr, Blend::normal, {});
+            const R panel (638, 16, 206, 448);
+            cv.box (panel, 24, { { hex ("#e9eeee"), 0, {}, 2 }, { hex ("#40695d"), 0, {}, 3 } },
+                    fillGrad (linear (180, panel, { { 0, hex ("#fbf5e4") }, { 0.6f, hex ("#eee4ca") }, { 1, hex ("#e2d6b8") } })),
+                    { { hex ("#ffffff"), 0, { 0, 1 } }, { rgba (90, 70, 30, 0.25f), 3, { 0, -1 } } },
+                    { { &T ("grain"), Blend::multiply, 0.06f, { 180, 180 } }, { &T ("smudge"), Blend::multiply, 0.05f, { 500, 500 }, { -120, 90 } } });
+            break;
+        }
         default:
         {
             cv.box (all, 12, {}, fillGrad (linear (180, all, { { 0, hex ("#3a3431") }, { 0.5f, hex ("#2a2523") }, { 1, hex ("#1e1a18") } })),
@@ -1021,14 +1133,14 @@ void renderDevice (Canvas& cv, int mode)
 
 const Layout& layout (int mode)
 {
-    static const Layout all[5] = { makeLayout (0), makeLayout (1), makeLayout (2), makeLayout (3), makeLayout (4) };
-    return all[juce::jlimit (0, 4, mode)];
+    static const Layout all[numDevices] = { makeLayout (0), makeLayout (1), makeLayout (2), makeLayout (3), makeLayout (4), makeLayout (5) };
+    return all[juce::jlimit (0, numDevices - 1, mode)];
 }
 
 juce::Image renderStatic (int mode, float scale)
 {
     Canvas cv (scale);
-    renderDevice (cv, juce::jlimit (0, 4, mode));
+    renderDevice (cv, juce::jlimit (0, numDevices - 1, mode));
     return cv.img;
 }
 
@@ -1092,6 +1204,17 @@ juce::Image renderWindowOverlay (int mode, float scale)
                 g.setGradientFill (linear (108, box, { { 0, rgba (255, 255, 255, 0.12f) }, { 0.3f, rgba (255, 255, 255, 0.03f) }, { 0.31f, clear() },
                                                        { 0.7f, clear() }, { 0.71f, rgba (255, 255, 255, 0.06f) }, { 0.84f, clear() } }));
                 g.fillRect (box);
+            });
+            break;
+        case 5:
+            mesh (cv, box, 4, 1.15f, 1.6f, rgba (6, 18, 15, 0.44f), shape);
+            cv.draw ([&] (juce::Graphics& g)
+            {
+                insetRing (g, shape, hex ("#06120f"), 2);
+                insetShadow (g, shape, roundRect (box.translated (0, 10), l.windowRadius), rgba (0, 0, 0, 0.55f), 24);
+                g.reduceClipRegion (shape);
+                doorReflex (g, 112, { { 0, rgba (255, 255, 255, 0.16f) }, { 0.3f, rgba (255, 255, 255, 0.04f) }, { 0.31f, clear() },
+                                      { 0.68f, clear() }, { 0.69f, rgba (255, 255, 255, 0.06f) }, { 0.83f, clear() } });
             });
             break;
         default:
@@ -1219,6 +1342,16 @@ void button (juce::Graphics& g, int mode, R r, bool right, bool down)
             drawChevron (g, r.withSizeKeepingCentre (12, 12), right, hex ("#f0f2f3"), 2.0f, true);
             break;
         }
+        case 5:
+        {
+            const auto p = shape (12);
+            dropShadow (g, p, rgba (60, 45, 20, 0.55f), 3, { 0, 2 });
+            outerRing (g, r, 12, hex ("#8d8468"), 1);
+            g.setGradientFill (linear (180, r, { { 0, hex ("#fffdf5") }, { 1, hex ("#dccfae") } })); g.fillPath (p);
+            insetEdge (g, p, hex ("#ffffff"), 1);
+            drawChevron (g, r.withSizeKeepingCentre (12, 12), right, hex ("#d9401f"), 2.0f);
+            break;
+        }
         default:
         {
             const auto p = shape (4);
@@ -1235,7 +1368,7 @@ void display (juce::Graphics& g, int mode, const Layout& l, const Theme& t, cons
 {
     const auto r = l.display;
     float rad = 4;
-    switch (mode) { case 1: rad = 12; break; case 2: rad = 2; break; case 3: rad = 3; break; default: break; }
+    switch (mode) { case 1: rad = 12; break; case 2: rad = 2; break; case 3: rad = 3; break; case 5: rad = 14; break; default: break; }
     const auto p = roundRect (r, rad);
 
     // Rahmen und Grund
@@ -1249,6 +1382,8 @@ void display (juce::Graphics& g, int mode, const Layout& l, const Theme& t, cons
                 g.setGradientFill (linear (180, r, { { 0, hex ("#1e140c") }, { 1, hex ("#0c0804") } })); g.fillPath (p); break;
         case 3: outerRing (g, r, rad, hex ("#3a3e42"), 3); outerRing (g, r, rad, hex ("#000000"), 1);
                 g.setColour (hex ("#140a02")); g.fillPath (p); break;
+        case 5: outerRing (g, r, rad, hex ("#c9d1d1"), 2); outerRing (g, r, rad, hex ("#25332f"), 1);
+                g.setGradientFill (linear (180, r, { { 0, hex ("#06201a") }, { 1, hex ("#03110d") } })); g.fillPath (p); break;
         default: outerRing (g, r, rad, hex ("#2a2420"), 1); g.setColour (hex ("#0d0302")); g.fillPath (p); break;
     }
     const float insetBlur = mode == 2 ? 5.0f : 6.0f;
@@ -1258,7 +1393,7 @@ void display (juce::Graphics& g, int mode, const Layout& l, const Theme& t, cons
     juce::Graphics::ScopedSaveState ss (g);
     g.reduceClipRegion (p);
 
-    const float padX = mode == 1 ? 12.0f : mode == 3 ? 9.0f : 10.0f;
+    const float padX = mode == 1 || mode == 5 ? 12.0f : mode == 3 ? 9.0f : 10.0f;
     const float padY = mode == 3 ? 7.0f : 8.0f;
     const float lh1 = mode == 3 ? 24.0f : 23.0f;
     const auto top1 = r.getY() + padY;
@@ -1291,7 +1426,7 @@ void display (juce::Graphics& g, int mode, const Layout& l, const Theme& t, cons
             }
             case 4: drawText (g, "BYP", t.byp, r.getRight() - 8 - w, r.getBottom() - 6 - t.byp.font.getDescent()); break;
             case 3: drawText (g, "BYP", t.byp, r.getRight() - 8 - w, r.getY() + 6 + t.byp.font.getAscent()); break;
-            default: drawText (g, "BYP", t.byp, r.getRight() - (mode == 1 ? 10 : 8) - w, r.getY() + 9 + t.byp.font.getAscent()); break;
+            default: drawText (g, "BYP", t.byp, r.getRight() - (mode == 1 || mode == 5 ? 10 : 8) - w, r.getY() + 9 + t.byp.font.getAscent()); break;
         }
     }
 
@@ -1304,6 +1439,7 @@ void display (juce::Graphics& g, int mode, const Layout& l, const Theme& t, cons
                 g.fillRect (r.getX(), y, r.getWidth(), 1.0f);
             break;
         case 1: g.setGradientFill (linear (170, r, { { 0, rgba (255, 255, 255, 0.12f) }, { 0.4f, clear() } })); g.fillRect (r); break;
+        case 5: g.setGradientFill (linear (170, r, { { 0, rgba (255, 255, 255, 0.13f) }, { 0.4f, clear() } })); g.fillRect (r); break;
         case 2: g.setGradientFill (linear (172, r, { { 0, rgba (255, 255, 255, 0.12f) }, { 0.38f, clear() } })); g.fillRect (r); break;
         case 4: fillEllipse (g, p, { r.getX() + r.getWidth() * 0.9f, r.getY() }, { 70, 30 }, { { 0, rgba (0, 0, 0, 0.75f) }, { 1, clear() } }); break;
         default: break;
@@ -1411,6 +1547,22 @@ void switchControl (juce::Graphics& g, int mode, const Layout& l, const Theme& t
             g.fillPath (cp);
             break;
         }
+        case 5:
+        {
+            // Schiebeschalter: Chromfassung, elfenbeinfarbener Schieber, Koralle zeigt die Stellung
+            const auto p = roundRect (s, 11);
+            outerRing (g, s, 11, hex ("#8d8468"), 1);
+            g.setGradientFill (linear (180, s, { { 0, hex ("#123b34") }, { 1, hex ("#2b7063") } })); g.fillPath (p);
+            insetShadow (g, p, roundRect (s.translated (0, 2), 11), rgba (0, 0, 0, 0.65f), 4);
+            const R th (s.getX() + (right ? 22.0f : 2.0f), s.getY() + 2, 28, 18);
+            const auto tp = roundRect (th, 9);
+            dropShadow (g, tp, rgba (0, 0, 0, 0.6f), 2, { 0, 1 });
+            g.setGradientFill (linear (180, th, { { 0, hex ("#fffdf5") }, { 1, hex ("#d9cba8") } })); g.fillPath (tp);
+            insetEdge (g, tp, hex ("#ffffff"), 1);
+            g.setColour (hex ("#d9401f"));
+            g.fillEllipse (th.withSizeKeepingCentre (5, 5));
+            break;
+        }
         default: break;
     }
 }
@@ -1433,6 +1585,7 @@ void knobPointer (juce::Graphics& g, int mode, int index, R k, float proportion,
         case 1: bar = { c.x - 1.5f, k.getY() + 2, 3, 9 }; rad = 1; glow = 4; break;
         case 2: bar = { c.x - 1, k.getY() + 8, 2, 10 }; break;
         case 3: bar = { c.x - 1.5f, k.getY() + 10, 3, 12 }; break;
+        case 5: bar = { c.x - 1.5f, k.getY() + 8, 3, 11 }; rad = 1.5f; break;
         default: bar = { c.x - 1, k.getY() + 6, 2, 12 }; glow = 4; break;
     }
     juce::Path p;
@@ -1509,12 +1662,14 @@ void bigDial (juce::Graphics& g, int mode, const Layout& l, const Theme& t, floa
         case 0: bar = { c.x - 2, l.big.getY() + 20 + 10, 4, 22 }; glow = 5; break;
         case 1: bar = { c.x - 2, l.big.getY() + 18 + 18, 4, 17 }; glow = 6; break;
         case 3: bar = { c.x - 2.5f, l.big.getY() + 18 + 13, 5, 24 }; rad = 1; glow = 5; break;
+        case 5: bar = { c.x - 2, l.big.getY() + 20 + 8, 4, 18 }; glow = 0; break;
         default: bar = { c.x - 2, l.big.getY() + 20 + 10, 4, 22 }; glow = 6; break;
     }
     juce::Path p; p.addRoundedRectangle (bar, rad); p.applyTransform (tr);
-    const auto col = mode == 0 ? hex ("#0c7e9c") : mode == 3 ? hex ("#ff8a1e") : mode == 1 ? hex ("#ff3326") : hex ("#ff3b2a");
+    const auto col = mode == 0 ? hex ("#0c7e9c") : mode == 3 ? hex ("#ff8a1e") : mode == 1 ? hex ("#ff3326") : mode == 5 ? t.pointer : hex ("#ff3b2a");
     const auto gl = mode == 0 ? rgba (60, 210, 255, 0.9f) : mode == 3 ? rgba (255, 140, 30, 0.9f) : rgba (255, 50, 30, 1.0f);
-    glowPath (g, p, gl, glow);
+    if (glow > 0)
+        glowPath (g, p, gl, glow);
     g.setColour (col);
     g.fillPath (p);
 }
@@ -1523,15 +1678,15 @@ void presetBox (juce::Graphics& g, int mode, const Layout& l, const Theme& t, co
 {
     const auto r = l.preset;
     float rad = 5;
-    switch (mode) { case 1: rad = 15; break; case 2: rad = 2; break; case 3: rad = 3; break; case 4: rad = 4; break; default: break; }
+    switch (mode) { case 1: rad = 15; break; case 2: rad = 2; break; case 3: rad = 3; break; case 4: rad = 4; break; case 5: rad = 15; break; default: break; }
     const auto p = roundRect (r, rad);
-    const Colour bg = mode == 0 ? hex ("#05161b") : mode == 1 ? hex ("#170404") : mode == 2 ? hex ("#120a04") : mode == 3 ? hex ("#140a02") : hex ("#120403");
-    const Colour ring = mode == 0 ? hex ("#2a3036") : mode == 1 ? hex ("#4a4f54") : mode == 2 ? hex ("#3a2e22") : mode == 3 ? hex ("#000000") : hex ("#2a2420");
+    const Colour bg = mode == 0 ? hex ("#05161b") : mode == 1 ? hex ("#170404") : mode == 2 ? hex ("#120a04") : mode == 3 ? hex ("#140a02") : mode == 5 ? hex ("#04170f") : hex ("#120403");
+    const Colour ring = mode == 0 ? hex ("#2a3036") : mode == 1 ? hex ("#4a4f54") : mode == 2 ? hex ("#3a2e22") : mode == 3 ? hex ("#000000") : mode == 5 ? hex ("#8d8468") : hex ("#2a2420");
     outerRing (g, r, rad, ring, 1);
     g.setColour (bg); g.fillPath (p);
     insetShadow (g, p, roundRect (r.translated (0, 2), rad), rgba (0, 0, 0, 0.9f), 4);
 
-    const float pad = mode == 1 ? 10.0f : mode == 3 || mode == 4 ? 9.0f : 8.0f;
+    const float pad = mode == 1 || mode == 5 ? 10.0f : mode == 3 || mode == 4 ? 9.0f : 8.0f;
     const float arrowSize = mode == 2 ? 9.0f : 10.0f;
     const auto avail = r.getWidth() - pad * 2 - arrowSize - 4;
 
@@ -1556,7 +1711,7 @@ void bypassButton (juce::Graphics& g, int mode, const Layout& l, const Theme& t,
 {
     const auto r = l.bypass;
     float rad = 5;
-    switch (mode) { case 1: rad = 15; break; case 2: rad = 3; break; case 3: rad = 3; break; case 4: rad = 4; break; default: break; }
+    switch (mode) { case 1: rad = 15; break; case 2: rad = 3; break; case 3: rad = 3; break; case 4: rad = 4; break; case 5: rad = 15; break; default: break; }
     const auto p = roundRect (r, rad);
     switch (mode)
     {
@@ -1584,6 +1739,12 @@ void bypassButton (juce::Graphics& g, int mode, const Layout& l, const Theme& t,
             g.setGradientFill (linear (180, r, { { 0, hex ("#3b3f43") }, { 1, hex ("#25282b") } })); g.fillPath (p);
             insetEdge (g, p, rgba (255, 255, 255, 0.15f), 1);
             break;
+        case 5:
+            dropShadow (g, p, rgba (60, 45, 20, 0.55f), 3, { 0, 2 });
+            outerRing (g, r, rad, hex ("#8d8468"), 1);
+            g.setGradientFill (linear (180, r, { { 0, hex ("#fffdf5") }, { 1, hex ("#dccfae") } })); g.fillPath (p);
+            insetEdge (g, p, hex ("#ffffff"), 1);
+            break;
         default:
             outerRing (g, r, rad, hex ("#000000"), 1);
             g.setGradientFill (linear (180, r, { { 0, hex ("#2a2522") }, { 1, hex ("#151210") } })); g.fillPath (p);
@@ -1605,7 +1766,7 @@ void bypassButton (juce::Graphics& g, int mode, const Layout& l, const Theme& t,
     else
     {
         g.setColour (t.ledOff); g.fillPath (ledPath);
-        if (mode <= 2)
+        if (mode <= 2 || mode == 5)
             insetShadow (g, ledPath, circle (led.getCentre().translated (0, 1), 3.5f), rgba (0, 0, 0, 0.6f), 1);
     }
     drawText (g, "BYPASS", t.bypassText, x + 7 + gap, baselineFor (t.bypassText.font, r.getY(), r.getHeight()));
@@ -1614,7 +1775,7 @@ void bypassButton (juce::Graphics& g, int mode, const Layout& l, const Theme& t,
 
 void drawPanel (juce::Graphics& g, int mode, const PanelState& st)
 {
-    mode = juce::jlimit (0, 4, mode);
+    mode = juce::jlimit (0, numDevices - 1, mode);
     const auto& l = layout (mode);
     const auto t = theme (mode);
 
@@ -1640,7 +1801,7 @@ void drawPanel (juce::Graphics& g, int mode, const PanelState& st)
 // ═══ Texte ═════════════════════════════════════════════════════════════════
 juce::String minus()
 {
-    // Alle fuenf Displayschriften haben das typografische Minus? Nicht sicher -
+    // Alle Displayschriften haben das typografische Minus? Nicht sicher -
     // geprueft wird an Share Tech Mono, der Schrift mit den meisten Minuswerten.
     static const juce::String m = []
     {
@@ -1656,7 +1817,7 @@ juce::String minus()
 juce::String statusLine (int mode, bool right, double preGainDb, double k1, double k2, double k3)
 {
     const auto dot = juce::String::fromUTF8 (" \xc2\xb7 ");
-    const auto sw = juce::String (switchLabels[juce::jlimit (0, 4, mode)][right ? 1 : 0]).toUpperCase();
+    const auto sw = juce::String (switchLabels[juce::jlimit (0, numDevices - 1, mode)][right ? 1 : 0]).toUpperCase();
     const auto drive = "+" + juce::String (preGainDb, 1);
     auto signedDb = [] (double v)
     {
@@ -1670,6 +1831,7 @@ juce::String statusLine (int mode, bool right, double preGainDb, double k1, doub
         case 1: return sw + dot + drive + " dB" + dot + "THR " + juce::String (juce::roundToInt (k1)) + "%";
         case 2: return sw + dot + drive + " dB" + dot + "HEAT " + juce::String (juce::roundToInt (k1));
         case 3: return sw + " " + drive + "dB SUB " + juce::String (juce::roundToInt (k3)) + "%";
+        case 5: return sw + dot + drive + " dB" + dot + "FO " + juce::String (juce::roundToInt (k1)) + "%";
         default: return sw + dot + drive + " dB" + dot + "CR " + juce::String (juce::roundToInt (k3)) + "%";
     }
 }
@@ -1679,8 +1841,10 @@ juce::String presetLabel (int index)
     // Kurzname im Display, in der aktuellen Sprache (Wörterbuch Strings.cpp)
     static const char* keys[] = { "display.01", "display.02", "display.03", "display.04", "display.05",
                                   "display.06", "display.07", "display.08", "display.09", "display.10",
-                                  "display.11", "display.12", "display.13", "display.14", "display.15" };
-    if (! juce::isPositiveAndBelow (index, 15))
+                                  "display.11", "display.12", "display.13", "display.14", "display.15",
+                                  "display.16", "display.17", "display.18",
+                                  "display.19", "display.20", "display.21" };
+    if (! juce::isPositiveAndBelow (index, (int) std::size (keys)))
         return "--";
     return juce::String (index + 1).paddedLeft ('0', 2) + " " + pb::tr (keys[index]);
 }

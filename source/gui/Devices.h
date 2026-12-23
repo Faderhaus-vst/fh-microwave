@@ -5,8 +5,8 @@
 #include "Garraum.h"
 
 /**
-    Die fuenf Geraete aus dem Design-Handoff (referenz/1-Clipper.html bis
-    5-Blackout.html). Jedes Geraet hat eigenes Gehaeuse, eigene Tuer, eigenes
+    Die Geraete: fuenf aus dem Design-Handoff (referenz/1-Clipper.html bis
+    5-Blackout.html), dazu Wavefold (SPEC §7, ohne Handoff entstanden). Jedes Geraet hat eigenes Gehaeuse, eigene Tuer, eigenes
     Bedienfeld und eigene Schriften; die Bedienelemente sitzen ueberall an
     (fast) derselben Stelle.
 
@@ -17,6 +17,8 @@
 */
 namespace device
 {
+inline constexpr int numDevices = 6;
+
 using R = juce::Rectangle<float>;
 
 struct Layout

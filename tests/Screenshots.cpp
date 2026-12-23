@@ -1,5 +1,5 @@
 /*
-    Rendert den Editor offline in PNGs: alle fuenf Geraete mit den Pre-Gain-
+    Rendert den Editor offline in PNGs: alle sechs Geraete mit den Pre-Gain-
     Werten aus den Referenzdateien des Handoffs, dazu die Brennstufen des
     Garraums und den Bypass.
 
@@ -80,6 +80,9 @@ void verifyTexts()
     expect (modeskin::formatValue (-6.0, modeskin::Format::decibels).endsWith ("6.0 dB"), "Threshold -6 dB: " + modeskin::formatValue (-6.0, modeskin::Format::decibels));
     expect (modeskin::formatValue (317.0, modeskin::Format::frequency) == "317 Hz", "Low Cut 317 Hz");
     expect (device::statusLine (3, false, 23.0, 21, 317, 50) == "HARD +23.0dB SUB 50%", "Deep Heat Statuszeile: " + device::statusLine (3, false, 23.0, 21, 317, 50));
+    expect (device::statusLine (5, true, 12.0, 45, 80, 80) == juce::String::fromUTF8 ("TRI \xc2\xb7 +12.0 dB \xc2\xb7 FO 45%"), "Wavefold Statuszeile: " + device::statusLine (5, true, 12.0, 45, 80, 80));
+    expect (device::presetLabel (17) == "18 TIN FOIL", "Preset 18 heisst im Display 18 TIN FOIL");
+    expect (device::presetLabel (20) == "21 SMOKE ALARM", "Preset 21 heisst im Display 21 SMOKE ALARM");
     // Sprache: Display-Kurzname und Programmname folgen der Einstellung (Englisch Standard)
     pb::i18n::setLanguage (pb::Language::english, false);
     expect (device::presetLabel (4) == "05 QUICK", "Englisch: Preset 5 heisst im Display 05 QUICK");
@@ -110,19 +113,19 @@ int main (int argc, char* argv[])
     outDir.createDirectory();
 
     // Bilder sind in Englisch (Standard), unabhaengig von der Einstellungsdatei - deterministisch.
-    // Die fuenf Geraete zusaetzlich auf Deutsch als de-*.png.
+    // Die Geraete zusaetzlich auf Deutsch als de-*.png.
     pb::i18n::setLanguage (pb::Language::english, false);
 
     MicrowaveAudioProcessor processor;
     processor.prepareToPlay (48000.0, 512);
 
-    // Die fuenf Geraete mit den Pre-Gain-Werten der Referenzdateien
+    // Die sechs Geraete mit den Pre-Gain-Werten der Referenzdateien
     std::printf ("Geraete\n");
-    const char* names[] = { "1-clipper", "2-turbo", "3-tube-amp", "4-deep-heat", "5-blackout" };
-    const float gains[] = { 6.0f, 14.0f, 20.0f, 23.0f, 27.0f };
-    const int programs[] = { 0, 4, 5, 11, 2 };
+    const char* names[] = { "1-clipper", "2-turbo", "3-tube-amp", "4-deep-heat", "5-blackout", "6-wavefold" };
+    const float gains[] = { 6.0f, 14.0f, 20.0f, 23.0f, 27.0f, 12.0f };
+    const int programs[] = { 0, 4, 5, 11, 2, 16 };
 
-    for (int mode = 0; mode < 5; ++mode)
+    for (int mode = 0; mode < device::numDevices; ++mode)
     {
         processor.setCurrentProgram (programs[mode]);
         set (processor, pid::mode, (float) mode);
@@ -152,7 +155,7 @@ int main (int argc, char* argv[])
     std::printf ("\nBypass\n");
     set (processor, pid::preGain, 20.0f);
     set (processor, pid::bypass, 1.0f);
-    for (int mode = 0; mode < 5; ++mode)
+    for (int mode = 0; mode < device::numDevices; ++mode)
     {
         set (processor, pid::mode, (float) mode);
         const auto image = shot (processor, 0.0f, 0.0f, 1.0f);

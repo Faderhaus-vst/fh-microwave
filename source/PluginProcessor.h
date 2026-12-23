@@ -87,6 +87,11 @@ private:
         std::atomic<float>* boCrush = nullptr;
         std::atomic<float>* boCurve = nullptr;
 
+        std::atomic<float>* wfFold = nullptr;
+        std::atomic<float>* wfSquash = nullptr;
+        std::atomic<float>* wfKick = nullptr;
+        std::atomic<float>* wfShape = nullptr;
+
         std::atomic<float>* bypass = nullptr;
     };
 

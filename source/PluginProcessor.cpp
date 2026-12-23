@@ -39,7 +39,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MicrowaveAudioProcessor::cre
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    layout.add (choiceParam (pid::mode, "param.mode", { "Clipper", "Turbo", "Tube Amp", "Deep Heat", "Blackout" }));
+    layout.add (choiceParam (pid::mode, "param.mode", { "Clipper", "Turbo", "Tube Amp", "Deep Heat", "Blackout", "Wavefold" }));
 
     // Skew so gewaehlt, dass die Reglermitte auf dem Default von +12 dB liegt.
     juce::NormalisableRange<float> preGainRange { 0.0f, 30.0f, 0.01f };
@@ -77,9 +77,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout MicrowaveAudioProcessor::cre
     layout.add (choiceParam (pid::boCurve, "param.boCurve", { "Hard", "Soft" }));
 
     // Eigener Bypass, damit die Taste im Editor ihn ueber ein Attachment schalten
-    // kann. Steht als letzter Parameter, die Reihenfolge der anderen bleibt.
+    // kann. Steht hinter den Modi 1 bis 5, die Reihenfolge der anderen bleibt.
     layout.add (std::make_unique<pb::Translated<juce::AudioParameterBool>> (juce::ParameterID { pid::bypass, 1 }, "kit.bypass", false,
                                                                             pb::translatedOnOff()));
+
+    // --- Modus 6 · Wavefold --- hinter dem Bypass, damit alle bisherigen Plaetze bleiben.
+    layout.add (floatParam (pid::wfFold,   "param.wfFold",   percentRange(), 45.0f, "%"));
+    layout.add (floatParam (pid::wfSquash, "param.wfSquash", percentRange(), 60.0f, "%"));
+    layout.add (floatParam (pid::wfKick,   "param.wfKick",   percentRange(), 80.0f, "%"));
+    layout.add (choiceParam (pid::wfShape, "param.wfShape", { "Sine", "Tri" }));
 
     return layout;
 }
@@ -118,6 +124,11 @@ MicrowaveAudioProcessor::MicrowaveAudioProcessor()
     raw.boLowCut      = apvts.getRawParameterValue (pid::boLowCut);
     raw.boCrush       = apvts.getRawParameterValue (pid::boCrush);
     raw.boCurve       = apvts.getRawParameterValue (pid::boCurve);
+
+    raw.wfFold        = apvts.getRawParameterValue (pid::wfFold);
+    raw.wfSquash      = apvts.getRawParameterValue (pid::wfSquash);
+    raw.wfKick        = apvts.getRawParameterValue (pid::wfKick);
+    raw.wfShape       = apvts.getRawParameterValue (pid::wfShape);
 
     raw.bypass        = apvts.getRawParameterValue (pid::bypass);
 }
@@ -202,6 +213,11 @@ void MicrowaveAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
     p.boLowCutHz = raw.boLowCut->load();
     p.boCrush    = raw.boCrush->load() * 0.01f;
     p.boCurve    = (int) raw.boCurve->load();
+
+    p.wfFold   = raw.wfFold->load()   * 0.01f;
+    p.wfSquash = raw.wfSquash->load() * 0.01f;
+    p.wfKick   = raw.wfKick->load()   * 0.01f;
+    p.wfShape  = (int) raw.wfShape->load();
 
     engine.setParameters (p, firstBlockAfterPrepare);
     firstBlockAfterPrepare = false;
