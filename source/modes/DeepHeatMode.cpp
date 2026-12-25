@@ -1,6 +1,6 @@
-#include "ThermalClipMode.h"
+#include "DeepHeatMode.h"
 
-void ThermalClipMode::prepare (double sampleRate, int maxBlock, int numChannels)
+void DeepHeatMode::prepare (double sampleRate, int maxBlock, int numChannels)
 {
     preparedChannels = juce::jmax (1, numChannels);
     const int blockSize = juce::jmax (1, maxBlock);
@@ -43,7 +43,7 @@ void ThermalClipMode::prepare (double sampleRate, int maxBlock, int numChannels)
     snapNextUpdate = true;
 }
 
-void ThermalClipMode::reset()
+void DeepHeatMode::reset()
 {
     if (! prepared)
         return;
@@ -63,7 +63,7 @@ void ThermalClipMode::reset()
     curveBlend.setCurrentAndTargetValue (curveBlend.getTargetValue());
 }
 
-void ThermalClipMode::setParameters (const ModeParams& p, bool snap)
+void DeepHeatMode::setParameters (const ModeParams& p, bool snap)
 {
     const auto sub    = juce::jlimit (0.0f, 1.0f, p.tcSub);
     const auto det    = juce::jlimit (0.0f, 1.0f, p.tcDetail);
@@ -98,7 +98,7 @@ void ThermalClipMode::setParameters (const ModeParams& p, bool snap)
     }
 }
 
-void ThermalClipMode::process (juce::AudioBuffer<float>& buffer)
+void DeepHeatMode::process (juce::AudioBuffer<float>& buffer)
 {
     jassert (prepared);
 
@@ -159,7 +159,7 @@ void ThermalClipMode::process (juce::AudioBuffer<float>& buffer)
                 c += (1.0f - w) * juce::jlimit (-1.0f, 1.0f, xc);
 
             if (w > 0.0f)
-                c += w * fl::fruitySoftClip (xc, innerThres, innerPost);
+                c += w * fl::softClip (xc, innerThres, innerPost);
 
             const float d = xc - c;
 
@@ -181,7 +181,7 @@ void ThermalClipMode::process (juce::AudioBuffer<float>& buffer)
         {
             float y = toneShelf.processSample (ch, buffer.getSample (ch, n)) * lv;
 
-            y = fl::fruitySoftClip (y, outputThres, outputPost);
+            y = fl::softClip (y, outputThres, outputPost);
 
             buffer.setSample (ch, n, juce::jlimit (-1.0f, 1.0f, y));
         }

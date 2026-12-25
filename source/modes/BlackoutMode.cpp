@@ -123,7 +123,7 @@ void BlackoutMode::process (juce::AudioBuffer<float>& buffer)
                 c += (1.0f - w) * juce::jlimit (-1.0f, 1.0f, x);
 
             if (w > 0.0f)
-                c += w * fl::fruitySoftClip (x, clipThres, clipPost);
+                c += w * fl::softClip (x, clipThres, clipPost);
 
             const float d = x - c;
             const float r = residHighPass.processSample (ch, k * d);

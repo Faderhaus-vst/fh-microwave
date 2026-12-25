@@ -5,8 +5,7 @@
 #include "../dsp/FlEmulation.h"
 
 /**
-    Modus 4 · Deep Heat — Rekonstruktion des Patcher-Presets Thermal Clip 1.2
-    (Outer Lives), SPEC §4.
+    Modus 4 · Deep Heat (SPEC §4).
 
     Prinzip: was der Clipper abschneidet (d = x - clip(x)) wird bandbegrenzt und
     dosiert zurueckgemischt. Ein Sub-Pfad geht dem Clipper voraus.
@@ -16,7 +15,7 @@
 
     Kein DC-Blocker in diesem Modus - der gehoert nach SPEC §4 allein zu Modus 3.
 */
-class ThermalClipMode : public ModeProcessor
+class DeepHeatMode : public ModeProcessor
 {
 public:
     void prepare (double sampleRate, int maxBlock, int numChannels) override;
@@ -46,7 +45,7 @@ private:
     static constexpr float detailTension = 18.4f;
     static constexpr float detailScale   = 1.25f;
 
-    // SPEC §4 notiert die Soft-Clipper-Werte als Anteil, fl::fruitySoftClip
+    // SPEC §4 notiert die Soft-Clipper-Werte als Anteil, fl::softClip
     // erwartet Rohwerte 0..127 (Annahme 7).
     static constexpr float innerThres  = 1.0f;                      // 1/127
     static constexpr float innerPost   = fl::fullScale;             // 127/127

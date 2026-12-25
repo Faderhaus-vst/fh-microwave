@@ -450,7 +450,7 @@ int main()
 
             if (start == switchAt)
             {
-                p.mode = (int) Mode::fastDist;
+                p.mode = (int) Mode::turbo;
                 engine.setParameters (p, false);
             }
 
@@ -682,7 +682,7 @@ int main()
         auto fdParams = [] (float thres, float mix, float post, int type)
         {
             ModeParams p;
-            p.mode      = (int) Mode::fastDist;
+            p.mode      = (int) Mode::turbo;
             p.preGainDb = 0.0f;
             p.fdThres   = thres;
             p.fdMix     = mix;
@@ -974,7 +974,7 @@ int main()
         auto tcParams = [] (float detail, float lowCut, float sub, int curve)
         {
             ModeParams p;
-            p.mode       = (int) Mode::thermalClip;
+            p.mode       = (int) Mode::deepHeat;
             p.preGainDb  = 0.0f;
             p.tcDetail   = detail;
             p.tcLowCutHz = lowCut;

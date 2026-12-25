@@ -21,22 +21,22 @@ inline float tension (float v, float t)
     return (1.0f - std::exp (-k * v)) / (1.0f - std::exp (-k));
 }
 
-/** FL Parametric EQ 2: Frequenz-Parameter 0..1 -> 20 Hz .. 20 kHz. (Annahme 3) */
+/** EQ-Kennlinie: Frequenz-Parameter 0..1 -> 20 Hz .. 20 kHz. (Annahme 3) */
 inline float flFreqToHz (float v) { return 20.0f * std::pow (10.0f, 3.0f * v); }
 inline float flHzToParam (float f) { return std::log10 (f / 20.0f) / 3.0f; }
 
-/** FL Parametric EQ 2: Gain-Parameter 0..1 -> -18 .. +18 dB, 0.5 = 0 dB. (Annahme 2) */
+/** EQ-Kennlinie: Gain-Parameter 0..1 -> -18 .. +18 dB, 0.5 = 0 dB. (Annahme 2) */
 inline float flGainToDb (float g) { return (g - 0.5f) * 36.0f; }
 
 /**
-    Fruity Soft Clipper, Naeherung. (Annahme 4)
+    Soft-Clipper, Naeherung. (Annahme 4)
 
     `thres` und `post` sind die ROHWERTE des Originals, Bereich 0..127 - so wie
     die Formel in SPEC §5 sie erwartet. SPEC §4 notiert die Werte teils als
     Bruch (`1/127`, `15/127`), teils als Anteil (`0.94`); die Modi rechnen das
     an der Aufrufstelle in Rohwerte um und benennen sie dort. Siehe Annahme 7.
 */
-inline float fruitySoftClip (float x, float thres, float post)
+inline float softClip (float x, float thres, float post)
 {
     const float drive = 1.0f + 8.0f * (1.0f - thres / 127.0f);
     return std::tanh (drive * x) / std::tanh (drive) * (post / 127.0f);

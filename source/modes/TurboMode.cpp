@@ -1,6 +1,6 @@
-#include "FastDistMode.h"
+#include "TurboMode.h"
 
-void FastDistMode::prepare (double sampleRate, int maxBlock, int numChannels)
+void TurboMode::prepare (double sampleRate, int maxBlock, int numChannels)
 {
     preparedChannels = juce::jmax (1, numChannels);
     const auto blockSize = (size_t) juce::jmax (1, maxBlock);
@@ -33,7 +33,7 @@ void FastDistMode::prepare (double sampleRate, int maxBlock, int numChannels)
     snapNextUpdate = true;
 }
 
-void FastDistMode::reset()
+void TurboMode::reset()
 {
     if (! prepared)
         return;
@@ -48,7 +48,7 @@ void FastDistMode::reset()
     typeBlend.setCurrentAndTargetValue (typeBlend.getTargetValue());
 }
 
-void FastDistMode::setParameters (const ModeParams& p, bool snap)
+void TurboMode::setParameters (const ModeParams& p, bool snap)
 {
     const auto s          = juce::jlimit (0.0f, 1.0f, p.fdThres);
     const auto mixClamped = juce::jlimit (0.0f, 1.0f, p.fdMix);
@@ -72,7 +72,7 @@ void FastDistMode::setParameters (const ModeParams& p, bool snap)
     }
 }
 
-void FastDistMode::process (juce::AudioBuffer<float>& buffer)
+void TurboMode::process (juce::AudioBuffer<float>& buffer)
 {
     jassert (prepared);
 

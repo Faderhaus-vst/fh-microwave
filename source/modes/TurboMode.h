@@ -3,20 +3,19 @@
 #include "../ModeProcessor.h"
 
 /**
-    Modus 2 · Turbo — Nachbau von Fruity Fast Dist (SPEC §4).
+    Modus 2 · Turbo (SPEC §4).
 
-    THRES regelt laut Image-Line-Handbuch Einsatzpunkt *und* Staerke in einem
+    THRES regelt Einsatzpunkt *und* Staerke in einem
     Regler, deshalb haengen T und k beide an demselben Wert.
 
-    Die beiden Kurven A und B sind eine Annaeherung (SPEC §6, Annahme 6) - das
-    Handbuch sagt nur "nach Gehoer waehlen". Sie stehen bewusst als zwei
+    Die beiden Kurven A und B sind eine Annaeherung (SPEC §6, Annahme 6). Sie stehen bewusst als zwei
     getrennte Inline-Funktionen da, damit der A/B-Vergleich sie einzeln
     korrigieren kann.
 
     Der Dry-Abgriff liegt wie in Modus 1 hinter dem Pre-Gain und wird um die
     Oversampling-Latenz verzoegert, sonst kaemmt der Mix-Regler.
 */
-class FastDistMode : public ModeProcessor
+class TurboMode : public ModeProcessor
 {
 public:
     void prepare (double sampleRate, int maxBlock, int numChannels) override;

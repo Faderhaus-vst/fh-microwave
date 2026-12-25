@@ -1,17 +1,17 @@
 #include "DistortionEngine.h"
 #include "modes/ClipperMode.h"
-#include "modes/FastDistMode.h"
+#include "modes/TurboMode.h"
 #include "modes/TubeAmpMode.h"
-#include "modes/ThermalClipMode.h"
+#include "modes/DeepHeatMode.h"
 #include "modes/BlackoutMode.h"
 #include "modes/WavefoldMode.h"
 
 DistortionEngine::DistortionEngine()
 {
     slots[(size_t) Mode::clipper]    .mode = std::make_unique<ClipperMode>();
-    slots[(size_t) Mode::fastDist]   .mode = std::make_unique<FastDistMode>();
+    slots[(size_t) Mode::turbo]   .mode = std::make_unique<TurboMode>();
     slots[(size_t) Mode::tubeAmp]    .mode = std::make_unique<TubeAmpMode>();
-    slots[(size_t) Mode::thermalClip].mode = std::make_unique<ThermalClipMode>();
+    slots[(size_t) Mode::deepHeat].mode = std::make_unique<DeepHeatMode>();
     slots[(size_t) Mode::blackout]   .mode = std::make_unique<BlackoutMode>();
     slots[(size_t) Mode::wavefold]   .mode = std::make_unique<WavefoldMode>();
 }

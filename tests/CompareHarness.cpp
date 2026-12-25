@@ -436,7 +436,7 @@ void compare (const Candidate& c, const juce::AudioBuffer<float>& input)
     // Turbo: die Kleinsignal-Verstaerkung beider Typen mitmessen. Typ A hebt
     // nach der Formel aus §4 um k/tanh(k) an, Typ B laeuft mit Unity - ob das
     // Original das auch tut, zeigt der Vergleich mit derselben Zahl aus FL.
-    if (c.params.mode == (int) Mode::fastDist)
+    if (c.params.mode == (int) Mode::turbo)
     {
         juce::AudioBuffer<float> tiny (numChannels, toneLength);
 
@@ -524,15 +524,15 @@ int main()
     // Preset-Defaults nach SPEC §3
     Candidate candidates[3];
 
-    candidates[0] = { "Modus 2 - Turbo", "fastdist_fl.wav", "Fruity Fast Dist", {} };
-    candidates[0].params.mode      = (int) Mode::fastDist;
+    candidates[0] = { "Modus 2 - Turbo", "turbo_fl.wav", "Vorlage Turbo", {} };
+    candidates[0].params.mode      = (int) Mode::turbo;
     candidates[0].params.preGainDb = 0.0f;
 
-    candidates[1] = { "Modus 4 - Deep Heat", "thermalclip_fl.wav", "Thermal Clip 1.2", {} };
-    candidates[1].params.mode      = (int) Mode::thermalClip;
+    candidates[1] = { "Modus 4 - Deep Heat", "deepheat_fl.wav", "Vorlage Deep Heat", {} };
+    candidates[1].params.mode      = (int) Mode::deepHeat;
     candidates[1].params.preGainDb = 0.0f;
 
-    candidates[2] = { "Modus 5 - Blackout", "blackout_fl.wav", "Solar Eclipse 1.8", {} };
+    candidates[2] = { "Modus 5 - Blackout", "blackout_fl.wav", "Vorlage Blackout", {} };
     candidates[2].params.mode      = (int) Mode::blackout;
     candidates[2].params.preGainDb = 0.0f;
 

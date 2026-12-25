@@ -115,9 +115,9 @@ target_sources(Microwave PRIVATE
     source/Presets.cpp
     source/dsp/Biquad.cpp
     source/modes/ClipperMode.cpp
-    source/modes/FastDistMode.cpp
+    source/modes/TurboMode.cpp
     source/modes/TubeAmpMode.cpp
-    source/modes/ThermalClipMode.cpp
+    source/modes/DeepHeatMode.cpp
     source/modes/BlackoutMode.cpp
     source/modes/WavefoldMode.cpp
     source/PluginProcessor.cpp
@@ -153,9 +153,9 @@ target_sources(MicrowaveTests PRIVATE
     source/Presets.cpp
     source/dsp/Biquad.cpp
     source/modes/ClipperMode.cpp
-    source/modes/FastDistMode.cpp
+    source/modes/TurboMode.cpp
     source/modes/TubeAmpMode.cpp
-    source/modes/ThermalClipMode.cpp
+    source/modes/DeepHeatMode.cpp
     source/modes/BlackoutMode.cpp
     source/modes/WavefoldMode.cpp)
 
@@ -184,9 +184,9 @@ target_sources(MicrowaveCompare PRIVATE
     source/Presets.cpp
     source/dsp/Biquad.cpp
     source/modes/ClipperMode.cpp
-    source/modes/FastDistMode.cpp
+    source/modes/TurboMode.cpp
     source/modes/TubeAmpMode.cpp
-    source/modes/ThermalClipMode.cpp
+    source/modes/DeepHeatMode.cpp
     source/modes/BlackoutMode.cpp
     source/modes/WavefoldMode.cpp)
 
@@ -217,9 +217,9 @@ target_sources(MicrowaveShots PRIVATE
     source/Presets.cpp
     source/dsp/Biquad.cpp
     source/modes/ClipperMode.cpp
-    source/modes/FastDistMode.cpp
+    source/modes/TurboMode.cpp
     source/modes/TubeAmpMode.cpp
-    source/modes/ThermalClipMode.cpp
+    source/modes/DeepHeatMode.cpp
     source/modes/BlackoutMode.cpp
     source/modes/WavefoldMode.cpp
     source/PluginProcessor.cpp

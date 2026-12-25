@@ -194,8 +194,7 @@
       <h1>Microwave</h1>
       <p class="sub">Fünf Modi im VFD-Fenster: <em>Clipper</em> (Mikrowellen-Reis), <em>Turbo</em> (Instant-Ramen),
         <em>Tube Amp</em> (Marshmallows), <em>Deep Heat</em> (Tiefkühl-Lasagne) und <em>Blackout</em> (Tortilla-Wraps).
-        Turbo, Deep Heat und Blackout sind <strong>freie Nachbauten</strong> — angeregt von Fruity Fast Dist und den
-        Patcher-Presets „Thermal Clip 1.2" und „Solar Eclipse 1.8" von Outer Lives, aber nicht gegen die Originale verifiziert.
+        Turbo, Deep Heat und Blackout sind <strong>eigene Umsetzungen</strong>, nicht gegen Vorlagen verifiziert.
         Bedienelemente bleiben an derselben Stelle; Pre-Gain ist überall derselbe Dial.</p>
     </div>
     <div class="right">
@@ -317,7 +316,7 @@
     </div>
 
     <div class="card">
-      <h2>Modus 2 · Turbo <span style="color:var(--ink-dim);font-weight:400">(angeregt von Fruity Fast Dist)</span></h2>
+      <h2>Modus 2 · Turbo</h2>
       <table>
         <tr><th>Position</th><th>Regler</th><th>Bereich · Default</th></tr>
         <tr><td>Dial</td><td>Pre-Gain <em style="color:var(--ink-dim)">(= FL „Pre")</em></td><td class="num">0 … +30 dB · +12</td></tr>
@@ -326,7 +325,7 @@
         <tr><td>Klein 2</td><td>Mix</td><td class="num">0 … 100 % · 100</td></tr>
         <tr><td>Klein 3</td><td>Post</td><td class="num">0 … 100 % · 100</td></tr>
       </table>
-      <p style="margin-top:12px">Dieselben fünf Bedienelemente wie Fruity Fast Dist (PRE · THRES · A/B · MIX · POST) auf denselben Plätzen.
+      <p style="margin-top:12px">Fünf Bedienelemente: PRE · THRES · A/B · MIX · POST.
         Thres regelt dort Einsatzpunkt <strong>und</strong> Stärke des Waveshapings; Post max = 100 % Pegel.
         Essen: Instant-Ramen im Becher, Deckel halb abgezogen.</p>
     </div>
@@ -361,7 +360,7 @@
     </div>
 
     <div class="card">
-      <h2>Modus 4 · Deep Heat <span style="color:var(--ink-dim);font-weight:400">(angeregt von Thermal Clip 1.2)</span></h2>
+      <h2>Modus 4 · Deep Heat</h2>
       <table>
         <tr><th>Position</th><th>Regler</th><th>Original · Default</th></tr>
         <tr><td>Dial</td><td>Pre-Gain</td><td class="num">= Input · 48.5 %</td></tr>
@@ -376,12 +375,12 @@
 
     <div class="card">
       <h2>Deep Heat · Signalfluss (aus dem Preset gelesen)</h2>
-      <p><strong>1 · Input-Stufe:</strong> drei kaskadierte Fruity Balance, jede mit Volume =
+      <p><strong>1 · Input-Stufe:</strong> drei kaskadierte Balance-Stufen, jede mit Volume =
         Tension(Input, +42.6) → Gesamtgain = g³, max ≈ +5.8 dB. Das ist unser Pre-Gain.</p>
       <p><strong>2 · Sub-Pfad:</strong> Roh-Input → EQ2 [LP 96 Hz · HP 31 Hz · LP 790 Hz], Pegel =
         Tension(Sub, −15.2). Wird <em>vor</em> die Clipper addiert (x + sub) — Sub verstärkt also, was in den Clipper geht.</p>
-      <p><strong>3 · Clipper (Kippschalter):</strong> Hard = Fruity WaveShaper mit Identitätskurve (bipolar) → harter Clip
-        bei 0 dBFS. Soft = Fruity Soft Clipper, Threshold 1/127, Post 127/127. Nur ein Pfad ist offen (Balance-Gates 1−S / S).</p>
+      <p><strong>3 · Clipper (Kippschalter):</strong> Hard = WaveShaper mit Identitätskurve (bipolar) → harter Clip
+        bei 0 dBFS. Soft = Soft-Clipper, Threshold 1/127, Post 127/127. Nur ein Pfad ist offen (Balance-Gates 1−S / S).</p>
       <p><strong>4 · Delta:</strong> Stereo Shaper (L→L = R→R = −100 %) invertiert (x + sub); Summe mit dem Clip ergibt
         clip − in = <strong>−δ</strong>, gewichtet mit k = Tension(Detail, +18.4) · 1.25.</p>
       <p><strong>5 · Residuum-Filter:</strong> EQ2 „High Pass": HP bei Low Cut, Bandbreite = 1 − Resonance, plus fester LP
@@ -389,12 +388,12 @@
       <p><strong>6 · Rekombination:</strong> ±-Hälften des Residuums (Positive/Negative Delta) und ±-Hälften des Clips
         (Positives/Negatives Clipped) summieren in EQ2 „Tone": <code>y = clip(x+sub) − k·BP(δ)</code>. Tone: High Shelf bei
         Low-Cut-Frequenz, Gain = ((−Sub·4)/8 + .5) → −9 dB bei Sub 50 %; Main Level = ((2·Sub·Detail)/8 + .5).</p>
-      <p><strong>7 · Ausgang:</strong> Fruity Limiter (Gain = Output) → Soft Clipper (Thr 15/127, Post = S·0.94) →
+      <p><strong>7 · Ausgang:</strong> Limiter (Gain = Output) → Soft Clipper (Thr 15/127, Post = S·0.94) →
         WaveShaper-Identität = finaler Hard Clip. 8× Oversampling empfohlen.</p>
     </div>
 
     <div class="card">
-      <h2>Modus 5 · Blackout <span style="color:var(--ink-dim);font-weight:400">(angeregt von Solar Eclipse 1.8)</span></h2>
+      <h2>Modus 5 · Blackout</h2>
       <table>
         <tr><th>Position</th><th>Regler</th><th>Original · Default</th></tr>
         <tr><td>Dial</td><td>Pre-Gain</td><td class="num">= Input · 34 %</td></tr>
@@ -464,7 +463,7 @@
       fmtThresh: function(v){ return Math.round(v * 100) + ' %'; }, fmtMix: hz, fmtOut: function(v){ return Math.round(v * 100) + ' %'; },
       vfd: function(P, f){ return (f ? 'SOFT' : 'HARD') + ' · +' + dbDrive().toFixed(1) + ' dB · CRUSH ' + Math.round(P.out * 100) + ' %'; } }
   ];
-  /* FL Parametric EQ 2 frequency law: 20 Hz · 10^(3v) → 20 Hz … 20 kHz */
+  /* EQ frequency law: 20 Hz · 10^(3v) → 20 Hz … 20 kHz */
   function hz(v){ var f = 20 * Math.pow(10, 3 * v); return f >= 1000 ? (f / 1000).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' kHz' : Math.round(f) + ' Hz'; }
   var mode = 0, demo = true;
   var P = { drive: 0.42, thresh: 0.833, mix: 1, out: 0.666 }, hard = false;

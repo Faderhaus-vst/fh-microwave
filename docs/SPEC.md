@@ -69,11 +69,11 @@ source/
   PluginProcessor.{h,cpp}     // APVTS, Modus-Wahl, Routing
   ModeProcessor.h             // abstraktes Interface
   modes/ClipperMode.{h,cpp}   // aus DistortionEngine extrahiert
-  modes/FastDistMode.{h,cpp}
+  modes/TurboMode.{h,cpp}
   modes/TubeAmpMode.{h,cpp}
-  modes/ThermalClipMode.{h,cpp}
+  modes/DeepHeatMode.{h,cpp}
   modes/BlackoutMode.{h,cpp}
-  dsp/FlEmulation.{h,cpp}     // Tension, FL-EQ-Mappings, Fruity-Soft-Clipper
+  dsp/FlEmulation.{h,cpp}     // Tension, FL-EQ-Mappings, Soft-Clipper
   dsp/ToneStack.{h,cpp}       // Tilt-EQ, Shelf-Filter
 ```
 
@@ -181,9 +181,7 @@ Gemeinsam: Pre-Gain vorne, `ScopedNoDenormals`, keine Allokation in `process`.
 nur in das Modus-System einhängen.
 
 ### Modus 2 · Turbo
-Nachbau von **Fruity Fast Dist** (PRE, THRES, A/B, MIX, POST). Laut Image-Line-Handbuch
-regelt THRES „both the level at which the signal is distorted and the strength of the
-waveshaping distortion" — also Einsatzpunkt *und* Stärke in einem Regler.
+Waveshaper-Verzerrer (PRE, THRES, A/B, MIX, POST). THRES regelt Einsatzpunkt *und* Stärke in einem Regler.
 
 ```
 s = fdThres            // 0..1
@@ -283,7 +281,7 @@ VFD zeigt statt Threshold eine simulierte Röhrentemperatur:
 `T = 38 + 300 * preGainNorm * (0.5 + 0.5*heat)` in °C — reine Anzeige, kein DSP.
 
 ### Modus 4 · Deep Heat
-Rekonstruktion des Patcher-Presets **Thermal Clip 1.2** (Outer Lives). Prinzip:
+Prinzip:
 *Detail Preserving Clipper* — δ = Eingang − Clip(Eingang) wird bandbegrenzt und dosiert
 in die Summe zurückgeführt.
 
@@ -297,7 +295,7 @@ Sub-Pfad (vom Signal nach Pre-Gain):
 
 Clipper (Kippschalter):
     Hard: c = clamp(xc, ±1)
-    Soft: c = fruitySoftClip(xc, thres = 1/127, post = 127/127)
+    Soft: c = softClip(xc, thres = 1/127, post = 127/127)
 
 Delta und Gewicht:
     d = xc - c                                          // das abgeschnittene Material
@@ -315,7 +313,7 @@ Tone-EQ danach:
     beide über flGainToDb() (§5)
 
 Ausgang:
-    fruitySoftClip(thres = 15/127, post = 0.94) -> clamp(±1)
+    softClip(thres = 15/127, post = 0.94) -> clamp(±1)
 ```
 `kDeltaSign` **muss eine benannte Konstante sein**. Aus dem Preset ergibt sich −1 (das
 Residuum wird subtrahiert, was die Mitten dort absenkt, wo die Clipping-Artefakte sitzen).
@@ -332,14 +330,14 @@ Resonance und Output des Originals sind nicht übernommen (Defaults 0 bzw. 50 % 
 > ein Regler bei leisem Material tot wirkt.
 
 ### Modus 5 · Blackout
-Rekonstruktion von **Solar Eclipse 1.8** (Outer Lives), umbenannt. Gleiches Delta-Prinzip,
+Gleiches Delta-Prinzip,
 aber nach Polarität getrennt und **über Kreuz** injiziert: das Residuum der positiven
 Spitzen landet in der negativen Halbwelle und umgekehrt — erst danach wird geclippt.
 
 ```
 8x Oversampling.
 
-c = clip(x)                     // Hard: clamp(±1) | Soft: fruitySoftClip(1/127, 1.0)
+c = clip(x)                     // Hard: clamp(±1) | Soft: softClip(1/127, 1.0)
 d = x - c
 k = Tension(boDetail, +3.1) * 1.25
 r = HP(boLowCut, k * d)         // kein Lowpass in diesem Modus
@@ -430,15 +428,15 @@ inline float tension (float v, float t) {
     return (1.0f - std::exp (-k * v)) / (1.0f - std::exp (-k));
 }
 
-// FL Parametric EQ 2: Frequenz-Parameter 0..1  ->  20 Hz .. 20 kHz
+// EQ-Kennlinie: Frequenz-Parameter 0..1  ->  20 Hz .. 20 kHz
 inline float flFreqToHz (float v) { return 20.0f * std::pow (10.0f, 3.0f * v); }
 inline float flHzToParam (float f) { return std::log10 (f / 20.0f) / 3.0f; }
 
-// FL Parametric EQ 2: Gain-Parameter 0..1  ->  -18 .. +18 dB, 0.5 = 0 dB
+// EQ-Kennlinie: Gain-Parameter 0..1  ->  -18 .. +18 dB, 0.5 = 0 dB
 inline float flGainToDb (float g) { return (g - 0.5f) * 36.0f; }
 
-// Fruity Soft Clipper, Näherung. thres/post wie im Original 0..127.
-inline float fruitySoftClip (float x, float thres, float post) {
+// Soft-Clipper, Näherung. thres/post wie im Original 0..127.
+inline float softClip (float x, float thres, float post) {
     const float drive = 1.0f + 8.0f * (1.0f - thres / 127.0f);
     return std::tanh (drive * x) / std::tanh (drive) * (post / 127.0f);
 }
@@ -452,21 +450,18 @@ korrigieren kann, ohne die Modi anzufassen.
 ## 6. Annahmen — alle sieben offen
 
 **Stand 1.0.0: keine dieser Annahmen wurde verifiziert.** Die Modi 2, 4 und 5 sind
-freie Nachbauten, angeregt von *Fruity Fast Dist* (Image-Line) sowie den
-Patcher-Presets *Thermal Clip 1.2* und *Solar Eclipse 1.8* (Outer Lives). Sie wurden
-weder gehört noch gemessen gegen die Originale. Es wird keine Gleichwertigkeit
-behauptet, und es besteht weder Zusammenarbeit mit noch Billigung durch Image-Line
-oder Outer Lives.
+eigene Umsetzungen nach fremden Vorlagen. Sie wurden weder gehört noch gemessen
+gegen die Vorlagen. Es wird keine Gleichwertigkeit behauptet.
 
 Diese Punkte sind aus dem Binärformat der `.fst`-Dateien und aus dem Verhalten
 abgeleitet, **nicht** aus einer Dokumentation. Sie stehen bewusst gekapselt:
 
 1. `tension()` — die exakte FL-Kurve ist nicht dokumentiert. Fehler hier ändern das
    Regelgefühl, nicht den Klangcharakter.
-2. `flGainToDb` — EQ-2-Gain-Bereich als ±18 dB angenommen.
+2. `flGainToDb` — EQ-Gain-Bereich als ±18 dB angenommen.
 3. `flFreqToHz` — aus den Default-Bandfrequenzen der Presets zurückgerechnet
    (26214/65536 = 0.4 → 317 Hz). Plausibel, weil es genau 20 Hz … 20 kHz aufspannt.
-4. `fruitySoftClip` — Kurve und Threshold-Skalierung geraten. Das Original speichert
+4. `softClip` — Kurve und Threshold-Skalierung geraten. Das Original speichert
    `thres = 1/127`, also den Minimalwert; die wörtliche Lesart („Schwelle bei 0.008")
    würde das Signal auslöschen, deshalb die obige Umdeutung als Drive-Regler.
 
@@ -487,7 +482,7 @@ abgeleitet, **nicht** aus einer Dokumentation. Sie stehen bewusst gekapselt:
 6. Turbo Type A/B — freie Interpretation. Nachgemessen: beide Kurven sind exakt
    ungerade (keine geraden Harmonischen möglich) und unterscheiden sich um +7.2 dB
    Kleinsignal-Verstärkung. Details und Messwerte in §4, Modus 2.
-7. **Schreibweise der Fruity-Soft-Clipper-Werte in §4.** §5 erwartet Rohwerte 0..127,
+7. **Schreibweise der Soft-Clipper-Werte in §4.** §5 erwartet Rohwerte 0..127,
    §4 notiert aber gemischt: `1/127` und `15/127` lesen sich als Rohwert-Bruch,
    `0.94` und `1.0` dagegen als Anteil am Vollausschlag. Als Anteil gelesen sind
    *alle* Werte in §4 stimmig (0.0079 / 1.0 / 0.118 / 0.94), als Rohwert gelesen
@@ -501,8 +496,8 @@ abgeleitet, **nicht** aus einer Dokumentation. Sie stehen bewusst gekapselt:
 Baue ein Vergleichs-Target `MicrowaveCompare`:
 1. Erzeuge ein Testsignal (Sinus-Sweep 20 Hz–20 kHz, dazu ein Drum-Loop-Ausschnitt),
    schreibe es als `tests/reference/input.wav`.
-2. Ich rendere dieses File in FL Studio durch **Fruity Fast Dist**,
-   **Thermal Clip 1.2** und **Solar Eclipse 1.8** mit den Preset-Defaults und lege die
+2. Ich rendere dieses File in FL Studio durch die drei
+   Vorlagen mit den Preset-Defaults und lege die
    Ergebnisse als `tests/reference/<name>_fl.wav` ab.
 3. Das Target rendert dasselbe Signal durch den jeweiligen Modus und gibt aus:
    Pegel-Differenz in dB, Spektral-Differenz pro Terzband, THD bei 1 kHz.
@@ -868,8 +863,8 @@ und Beschreibung bleiben stehen, damit es nachholbar ist.
    `tests/reference/input.wav` (8 s: 1 kHz Sinus für THD, Log-Sweep 20 Hz–20 kHz,
    3 s Perkussion zur Zeitausrichtung).
 2. Dieses File in FL Studio durch die drei Vorlagen mit ihren Preset-Defaults rendern
-   und daneben ablegen als `fastdist_fl.wav`, `thermalclip_fl.wav`, `blackout_fl.wav`.
-   Die Dateinamen tragen bewusst den Namen der **Vorlage**, nicht den unseres Modus.
+   und daneben ablegen als `turbo_fl.wav`, `deepheat_fl.wav`, `blackout_fl.wav`.
+   Die Dateinamen tragen den Namen des Modus.
 3. `MicrowaveCompare` erneut laufen lassen. Es richtet die Renderings über den
    Perkussions-Abschnitt aus (die eigene Latenz ist darin verrechnet) und meldet
    Pegeldifferenz, Terzband-Spektrum von 25 Hz bis 20 kHz, THD bei 1 kHz und die

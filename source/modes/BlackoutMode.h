@@ -5,8 +5,7 @@
 #include "../dsp/FlEmulation.h"
 
 /**
-    Modus 5 · Blackout — Rekonstruktion von Solar Eclipse 1.8 (Outer Lives),
-    umbenannt. SPEC §4.
+    Modus 5 · Blackout (SPEC §4).
 
     Gleiches Delta-Prinzip wie Modus 4, aber nach Polaritaet getrennt und ueber
     Kreuz injiziert: das Residuum der positiven Spitzen landet in der negativen
@@ -39,7 +38,7 @@ private:
     static constexpr float colorHighHz = 2730.0f;
     static constexpr float colorLowHz  =  571.0f;
 
-    // Annahme 7: §4 notiert als Anteil, fl::fruitySoftClip erwartet Rohwerte.
+    // Annahme 7: §4 notiert als Anteil, fl::softClip erwartet Rohwerte.
     static constexpr float clipThres = 1.0f;             // 1/127
     static constexpr float clipPost  = fl::fullScale;    // 1.0
 

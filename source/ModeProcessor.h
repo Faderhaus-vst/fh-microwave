@@ -6,9 +6,9 @@
 enum class Mode
 {
     clipper = 0,
-    fastDist,
+    turbo,
     tubeAmp,
-    thermalClip,
+    deepHeat,
     blackout,
     wavefold,
 
@@ -37,7 +37,7 @@ struct ModeParams
     float clipOutputDb    = 0.0f;
     int   clipCurve       = 0;              // 0 = Soft, 1 = Hard
 
-    // Modus 2 · Fast Dist
+    // Modus 2 · Turbo
     float fdThres = 0.5f;
     float fdMix   = 1.0f;
     float fdPost  = 1.0f;
@@ -49,7 +49,7 @@ struct ModeParams
     float taToneDb = 0.0f;
     int   taClass  = 0;                     // 0 = A, 1 = AB
 
-    // Modus 4 · Thermal Clip
+    // Modus 4 · Deep Heat
     float tcDetail   = 0.21f;
     float tcLowCutHz = 317.0f;
     float tcSub      = 0.5f;
